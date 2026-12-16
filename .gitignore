@@ -71,10 +71,9 @@ fastlane/test_output
 
 .DS_Store
 
-# Sisyphus / OpenCode session state
-.sisyphus/*
-!.sisyphus/plans/
-!.sisyphus/plans/**
+# Local agent plans and settings
+.sisyphus/
+.opencode/
 
 #IDE
 .idea/*
