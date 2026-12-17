@@ -5,6 +5,7 @@ import FeatureCore
 import SwiftUI
 
 public struct MainTabView: View {
+  @Environment(\.theme) private var theme
   @Bindable public var store: StoreOf<MainTabFeature>
   
   public init(store: StoreOf<MainTabFeature>) {
@@ -36,6 +37,6 @@ public struct MainTabView: View {
       }
     }
     .tabViewStyle(.sidebarAdaptable)
-    .background(DesignTokens.Colors.background)
+    .background(theme.color.background.base)
   }
 }

@@ -5,7 +5,7 @@ TheDriver는 iOS 시뮬레이터와 Android 에뮬레이터를 한곳에서 관�
 
 ## 빌드 및 실행
 
-1. **macOS 26.2 이상**에서 Swift 6.2 이상을 지원하는 Xcode를 준비합니다. 개별 Swift 패키지는 macOS 15부터 지원합니다.
+1. **macOS 26.2 이상**에서 Swift 6.4 이상을 지원하는 Xcode를 준비합니다. 개별 Swift 패키지는 macOS 15부터 지원합니다.
 2. [TheDriver.xcodeproj](TheDriver.xcodeproj)를 Xcode에서 열고 패키지 의존성 해석이 끝날 때까지 기다립니다.
 3. **TheDriver** 스킴과 **My Mac**을 선택하고 `⌘R`로 실행합니다.
 
@@ -53,6 +53,8 @@ SwiftUI와 The Composable Architecture(TCA)를 사용합니다. [앱 진입점](
 | [Feature](Packages/Feature/Package.swift) | 기기 목록과 선택, 앱 센터, 로그, 온보딩 | Clients, Platform |
 | [Clients](Packages/Clients/Package.swift) | 개발 환경 검사, 앱 파일 분석, 기기 제어와 로그 수집 | Platform |
 | [Platform](Packages/Platform/Package.swift) | 공통 모델, 디자인 시스템, 토스트, 공통 모듈 내보내기 | 없음 |
+
+디자인 시스템은 [BrianUI 0.3.2](https://github.com/thebriancompany/swift-brian-ui/tree/0.3.2)를 사용합니다. Platform의 `DesignSystem`이 BrianUI를 다시 내보내므로 화면에서는 `FeatureCore`를 통해 컴포넌트와 `@Environment(\.theme)`의 기본 테마를 사용할 수 있습니다.
 
 ## 테스트
 

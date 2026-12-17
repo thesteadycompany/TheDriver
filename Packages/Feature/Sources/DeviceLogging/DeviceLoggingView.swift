@@ -4,6 +4,7 @@ import SwiftUI
 
 @ViewAction(for: DeviceLoggingFeature.self)
 public struct DeviceLoggingView: View {
+  @Environment(\.theme) private var theme
   public let store: StoreOf<DeviceLoggingFeature>
 
   private let bottomAnchorID = "device-logging.bottom"
@@ -16,19 +17,19 @@ public struct DeviceLoggingView: View {
     VStack(spacing: .zero) {
       if store.runningApp != nil {
         header
-          .padding(.horizontal, DesignTokens.Spacing.x6)
-          .padding(.top, DesignTokens.Spacing.x6)
-          .padding(.bottom, DesignTokens.Spacing.x4)
+          .padding(.horizontal, theme.spacing.xLarge)
+          .padding(.top, theme.spacing.xLarge)
+          .padding(.bottom, theme.spacing.large)
 
         logViewer
-          .padding(.horizontal, DesignTokens.Spacing.x6)
-          .padding(.bottom, DesignTokens.Spacing.x6)
+          .padding(.horizontal, theme.spacing.xLarge)
+          .padding(.bottom, theme.spacing.xLarge)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
       } else {
         emptyState
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .padding(.horizontal, DesignTokens.Spacing.x6)
-          .padding(.vertical, DesignTokens.Spacing.x8)
+          .padding(.horizontal, theme.spacing.xLarge)
+          .padding(.vertical, theme.spacing.xxLarge)
       }
     }
     .onAppear {
@@ -37,24 +38,24 @@ public struct DeviceLoggingView: View {
     .onDisappear {
       send(.onDisappear)
     }
-    .background(DesignTokens.Colors.background)
+    .background(theme.color.background.base)
   }
 
   private var header: some View {
     Group {
       if let runningApp = store.runningApp {
-        VStack(alignment: .leading, spacing: DesignTokens.Spacing.x4) {
-          HStack(alignment: .top, spacing: DesignTokens.Spacing.x4) {
-            VStack(alignment: .leading, spacing: DesignTokens.Spacing.x1) {
+        VStack(alignment: .leading, spacing: theme.spacing.large) {
+          HStack(alignment: .top, spacing: theme.spacing.large) {
+            VStack(alignment: .leading, spacing: theme.spacing.xSmall) {
               Text(runningApp.displayName)
-                .font(DesignTokens.Typography.title2.font)
-                .foregroundStyle(DesignTokens.Colors.text)
+                .typography(theme.typography.title.medium)
+                .foregroundStyle(theme.color.foreground.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .lineLimit(2)
 
               Text("기기 ID: \(runningApp.deviceId)")
-                .font(DesignTokens.Typography.caption.font)
-                .foregroundStyle(DesignTokens.Colors.mutedText)
+                .typography(theme.typography.body.small)
+                .foregroundStyle(theme.color.foreground.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .textSelection(.enabled)
             }
@@ -62,49 +63,48 @@ public struct DeviceLoggingView: View {
             streamingStatus
           }
 
-          HStack(spacing: DesignTokens.Spacing.x3) {
+          HStack(spacing: theme.spacing.medium) {
             Button {
               send(.cancelTapped)
             } label: {
               Label("취소", systemImage: "xmark")
-                .font(DesignTokens.Typography.button.font)
             }
-            .buttonStyle(.bordered)
-            .tint(DesignTokens.Colors.danger)
+            .buttonStyle(.brian(.weak))
+            .buttonSize(.small)
+            .buttonTone(.critical)
             .disabled(store.isPaused)
-            .opacity(store.isPaused ? 0.5 : 1)
 
             Button {
               send(.clearTapped)
             } label: {
               Label("지우기", systemImage: "trash")
-                .font(DesignTokens.Typography.button.font)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.brian(.weak))
+            .buttonSize(.small)
             .disabled(store.logLines.isEmpty)
 
             Spacer(minLength: .zero)
           }
 
-          TextField(
-            "로그 검색",
-            text: Binding(
-              get: { store.searchInput },
-              set: { send(.searchQueryChanged($0)) }
+          HStack(spacing: theme.spacing.small) {
+            BrianTextField(
+              title: "",
+              text: Binding(
+                get: { store.searchInput },
+                set: { send(.searchQueryChanged($0)) }
+              ),
+              placeholder: "로그 검색"
             )
-          )
-          .textFieldStyle(.roundedBorder)
-
-          HStack(spacing: DesignTokens.Spacing.x2) {
-            Spacer(minLength: .zero)
+            .textFieldSize(.medium)
+            .accessibilityLabel("로그 검색")
 
             Button {
               send(.searchSubmitted)
             } label: {
               Image(systemName: "chevron.up")
-                .font(DesignTokens.Typography.button.font)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.brian(.weak, shape: .circle))
+            .buttonSize(.small)
             .disabled(store.matchedLineIndices.isEmpty)
             .accessibilityLabel("이전 검색 결과")
 
@@ -112,17 +112,17 @@ public struct DeviceLoggingView: View {
               send(.searchPreviousTapped)
             } label: {
               Image(systemName: "chevron.down")
-                .font(DesignTokens.Typography.button.font)
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.brian(.weak, shape: .circle))
+            .buttonSize(.small)
             .disabled(store.matchedLineIndices.isEmpty)
             .accessibilityLabel("다음 검색 결과")
           }
 
           if store.searchQuery.isEmpty == false {
             Text(searchMatchStatusText)
-              .font(DesignTokens.Typography.caption.font)
-              .foregroundStyle(DesignTokens.Colors.mutedText)
+              .typography(theme.typography.body.small)
+              .foregroundStyle(theme.color.foreground.secondary)
           }
         }
         .cardContainer()
@@ -131,40 +131,23 @@ public struct DeviceLoggingView: View {
   }
 
   private var streamingStatus: some View {
-    HStack(spacing: DesignTokens.Spacing.x2) {
-      Circle()
-        .fill(statusModel.color)
-        .frame(width: DesignTokens.Spacing.x2, height: DesignTokens.Spacing.x2)
-
-      Text(statusModel.title)
-        .font(DesignTokens.Typography.caption.font)
-        .foregroundStyle(DesignTokens.Colors.text)
-    }
-    .padding(.vertical, DesignTokens.Spacing.x1)
-    .padding(.horizontal, DesignTokens.Spacing.x2)
-    .background {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.pill)
-        .fill(DesignTokens.Colors.surfaceAccent)
-    }
-    .overlay {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.pill)
-        .stroke(DesignTokens.Colors.border, lineWidth: 1)
-    }
-    .transaction { transaction in
-      transaction.animation = .easeInOut(duration: 0.2)
-    }
+    BrianBadge(title: statusModel.title, systemImage: "circle.fill")
+      .badgeTone(statusModel.tone)
+      .transaction { transaction in
+        transaction.animation = .easeInOut(duration: 0.2)
+      }
   }
 
   private var logViewer: some View {
     ScrollViewReader { proxy in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: DesignTokens.Spacing.x1) {
+        LazyVStack(alignment: .leading, spacing: theme.spacing.xSmall) {
           if store.logLines.isEmpty {
             Text(store.isPaused ? "로그 일시 정지됨." : "로그 대기 중...")
-              .font(DesignTokens.Typography.body.font)
-              .foregroundStyle(DesignTokens.Colors.mutedText)
+              .typography(theme.typography.body.large)
+              .foregroundStyle(theme.color.foreground.secondary)
               .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.vertical, DesignTokens.Spacing.x2)
+              .padding(.vertical, theme.spacing.small)
           }
 
           ForEach(Array(store.logLines.enumerated()), id: \.offset) { index, line in
@@ -175,8 +158,8 @@ public struct DeviceLoggingView: View {
                 isCurrentMatch: index == store.currentMatchedLineIndex
               )
             )
-              .font(DesignTokens.Typography.caption.font.monospaced())
-              .foregroundStyle(DesignTokens.Colors.text)
+              .font(theme.typography.body.small.font.monospaced())
+              .foregroundStyle(theme.color.foreground.primary)
               .frame(maxWidth: .infinity, alignment: .leading)
               .textSelection(.enabled)
               .id(index)
@@ -227,8 +210,8 @@ public struct DeviceLoggingView: View {
       if let attributedRange = Range(matchedRange, in: attributed) {
         attributed[attributedRange].backgroundColor =
           isCurrentMatch
-          ? DesignTokens.Colors.warning.opacity(0.45)
-          : DesignTokens.Colors.info.opacity(0.2)
+          ? theme.color.background.warning.solid.normal.opacity(0.45)
+          : theme.color.background.informative.weak.normal
       }
 
       searchRange = matchedRange.upperBound..<line.endIndex
@@ -256,18 +239,18 @@ public struct DeviceLoggingView: View {
   }
 
   private var emptyState: some View {
-    VStack(spacing: DesignTokens.Spacing.x4) {
+    VStack(spacing: theme.spacing.large) {
       Image(systemName: "waveform")
-        .font(DesignTokens.Typography.display.font)
-        .foregroundStyle(DesignTokens.Colors.mutedText)
+        .typography(theme.typography.display.large)
+        .foregroundStyle(theme.color.foreground.secondary)
 
       Text("실행 중인 앱이 없습니다")
-        .font(DesignTokens.Typography.title2.font)
-        .foregroundStyle(DesignTokens.Colors.text)
+        .typography(theme.typography.title.medium)
+        .foregroundStyle(theme.color.foreground.primary)
 
       Text("AppCenter에서 앱을 실행하면 여기에 고정되고 로그가 스트리밍됩니다.")
-        .font(DesignTokens.Typography.body.font)
-        .foregroundStyle(DesignTokens.Colors.mutedText)
+        .typography(theme.typography.body.large)
+        .foregroundStyle(theme.color.foreground.secondary)
         .multilineTextAlignment(.center)
         .frame(maxWidth: 420)
     }
@@ -275,17 +258,17 @@ public struct DeviceLoggingView: View {
 
   private struct StatusModel: Equatable {
     let title: String
-    let color: Color
+    let tone: BrianBadgeProperty.Tone
   }
 
   private var statusModel: StatusModel {
     if store.isPaused {
-      return StatusModel(title: "일시 정지", color: DesignTokens.Colors.warning)
+      return StatusModel(title: "일시 정지", tone: .warning)
     }
     if store.isLogging {
-      return StatusModel(title: "스트리밍 중", color: DesignTokens.Colors.success)
+      return StatusModel(title: "스트리밍 중", tone: .positive)
     }
-    return StatusModel(title: "중지됨", color: DesignTokens.Colors.border)
+    return StatusModel(title: "중지됨", tone: .neutral)
   }
 
   private func scrollForCurrentState(_ proxy: ScrollViewProxy, animated: Bool) {

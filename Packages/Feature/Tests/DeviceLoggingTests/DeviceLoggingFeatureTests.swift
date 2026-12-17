@@ -20,6 +20,7 @@ final class DeviceLoggingFeatureTests: XCTestCase {
         return AsyncThrowingStream { _ in }
       }
       $0[SimulatorClient.self].stopLogging = {}
+      $0[EmulatorClient.self].stopLogging = {}
     }
 
     await store.send(.view(.onAppear)) {
@@ -27,12 +28,12 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.isLogging = true
     }
 
-    await store.receive(.local(.setDevices([]))) {
-      $0.devices = []
-    }
+    await store.receive(\.local.reload)
+    await store.receive(\.local.setDevices, [])
 
+    let predicate = await recorder.value
     XCTAssertEqual(
-      await recorder.value,
+      predicate,
       "subsystem == \"com.example.demo\" AND (messageType == debug OR messageType == info OR messageType == default OR messageType == error OR messageType == fault)"
     )
 
@@ -61,15 +62,15 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.isLogging = true
     }
 
-    await store.receive(.local(.logReceived("첫 번째 로그"))) {
+    await store.receive(\.local.logReceived, "첫 번째 로그") {
       $0.logLines = ["첫 번째 로그"]
     }
 
-    await store.receive(.local(.logReceived("두 번째 로그"))) {
+    await store.receive(\.local.logReceived, "두 번째 로그") {
       $0.logLines = ["첫 번째 로그", "두 번째 로그"]
     }
 
-    await store.receive(.local(.loggingStopped)) {
+    await store.receive(\.local.loggingStopped) {
       $0.isLogging = false
     }
   }
@@ -93,11 +94,11 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.isLogging = true
     }
 
-    await store.receive(.local(.logReceived("[오류] 로그 스트림 실패: 명령이 비정상 종료되었습니다. 종료 코드: 1, predicate error"))) {
+    await store.receive(\.local.logReceived, "[오류] 로그 스트림 실패: 명령이 비정상 종료되었습니다. 종료 코드: 1, predicate error") {
       $0.logLines = ["[오류] 로그 스트림 실패: 명령이 비정상 종료되었습니다. 종료 코드: 1, predicate error"]
     }
 
-    await store.receive(.local(.loggingStopped)) {
+    await store.receive(\.local.loggingStopped) {
       $0.isLogging = false
     }
   }
@@ -127,13 +128,12 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.isLogging = true
     }
 
-    await store.receive(.local(.setDevices([]))) {
-      $0.devices = []
-    }
-    await store.receive(.local(.logReceived("Android 첫 로그"))) {
+    await store.receive(\.local.reload)
+    await store.receive(\.local.setDevices, [])
+    await store.receive(\.local.logReceived, "Android 첫 로그") {
       $0.logLines = ["Android 첫 로그"]
     }
-    await store.receive(.local(.loggingStopped)) {
+    await store.receive(\.local.loggingStopped) {
       $0.isLogging = false
     }
 
@@ -160,10 +160,10 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.isLogging = true
     }
 
-    await store.receive(.local(.logReceived("[오류] 로그 스트림 실패: 에뮬레이터 명령이 실패했습니다. 종료 코드: 1, pid를 찾을 수 없습니다"))) {
+    await store.receive(\.local.logReceived, "[오류] 로그 스트림 실패: 에뮬레이터 명령이 실패했습니다. 종료 코드: 1, pid를 찾을 수 없습니다") {
       $0.logLines = ["[오류] 로그 스트림 실패: 에뮬레이터 명령이 실패했습니다. 종료 코드: 1, pid를 찾을 수 없습니다"]
     }
-    await store.receive(.local(.loggingStopped)) {
+    await store.receive(\.local.loggingStopped) {
       $0.isLogging = false
     }
   }
@@ -173,6 +173,10 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     let store = TestStore(initialState: makeStateWithAndroidRunningApp()) {
       DeviceLoggingFeature().body
     } withDependencies: {
+      $0[SimulatorClient.self].requestDevices = {
+        .init(bootedDevices: [], shutdownGroups: [])
+      }
+      $0[SimulatorClient.self].stopLogging = {}
       $0[EmulatorClient.self].startLogging = { _, _ in
         AsyncThrowingStream { _ in }
       }
@@ -185,21 +189,27 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.isViewVisible = true
       $0.isLogging = true
     }
+    await store.receive(\.local.reload)
+    await store.receive(\.local.setDevices, [])
     await store.send(.view(.onDisappear)) {
       $0.isViewVisible = false
       $0.isLogging = false
     }
 
-    XCTAssertEqual(await recorder.stopCount, 1)
+    await store.finish()
+    let stopCount = await recorder.stopCount
+    XCTAssertEqual(stopCount, 1)
   }
 
   func testLogLinesKeepLatestFiveHundred() async {
-    let store = TestStore(initialState: .init()) {
+    var state = DeviceLoggingFeature.State()
+    state.logLines = (0..<500).map { "로그 \($0)" }
+    let store = TestStore(initialState: state) {
       DeviceLoggingFeature().body
     }
 
-    for index in 0..<501 {
-      await store.send(.local(.logReceived("로그 \(index)")))
+    await store.send(.local(.logReceived("로그 500"))) {
+      $0.logLines = (1...500).map { "로그 \($0)" }
     }
 
     XCTAssertEqual(store.state.logLines.count, 500)
@@ -225,7 +235,7 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.searchInput = ""
     }
     await clock.advance(by: .milliseconds(300))
-    await store.receive(.local(.applySearchQuery(""))) {
+    await store.receive(\.local.applySearchQuery, "") {
       $0.searchQuery = ""
       $0.matchedLineIndices = []
       $0.currentMatchPointer = nil
@@ -246,7 +256,7 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.searchInput = "abc"
     }
     await clock.advance(by: .milliseconds(300))
-    await store.receive(.local(.applySearchQuery("abc"))) {
+    await store.receive(\.local.applySearchQuery, "abc") {
       $0.searchQuery = "abc"
       $0.matchedLineIndices = [0, 2, 3]
       $0.currentMatchPointer = 2
@@ -367,7 +377,11 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     let store = TestStore(initialState: initialState) {
       DeviceLoggingFeature().body
     }
-    await store.send(.local(.logReceived("새 로그")))
+    await store.send(.local(.logReceived("새 로그"))) {
+      $0.logLines.removeFirst()
+      $0.logLines.append("새 로그")
+      $0.matchedLineIndices = [498]
+    }
 
     XCTAssertEqual(store.state.logLines.count, 500)
     XCTAssertEqual(store.state.logLines.last, "새 로그")
@@ -376,30 +390,30 @@ final class DeviceLoggingFeatureTests: XCTestCase {
   }
 
   private func makeStateWithRunningApp() -> DeviceLoggingFeature.State {
-    var state = DeviceLoggingFeature.State()
-    state.$runningApp.withLock {
-      $0 = .init(
+    let state = DeviceLoggingFeature.State()
+    state.$runningApp = Shared(
+      value: .init(
         platform: .ios,
         bundleId: "com.example.demo",
         processName: "DemoApp",
         displayName: "Demo",
         deviceId: "DEVICE-UDID"
       )
-    }
+    )
     return state
   }
 
   private func makeStateWithAndroidRunningApp() -> DeviceLoggingFeature.State {
-    var state = DeviceLoggingFeature.State()
-    state.$runningApp.withLock {
-      $0 = .init(
+    let state = DeviceLoggingFeature.State()
+    state.$runningApp = Shared(
+      value: .init(
         platform: .android,
         bundleId: "com.example.android",
         processName: "com.example.android",
         displayName: "AndroidDemo",
         deviceId: "emulator-5554"
       )
-    }
+    )
     return state
   }
 }

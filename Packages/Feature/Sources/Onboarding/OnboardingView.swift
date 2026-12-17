@@ -4,6 +4,7 @@ import SwiftUI
 
 @ViewAction(for: OnboardingFeature.self)
 public struct OnboardingView: View {
+  @Environment(\.theme) private var theme
   public let store: StoreOf<OnboardingFeature>
 
   private let logBottomAnchorID = "onboarding.install-log.bottom"
@@ -13,81 +14,82 @@ public struct OnboardingView: View {
   }
 
   public var body: some View {
-    VStack(spacing: DesignTokens.Spacing.x6) {
+    VStack(alignment: .leading, spacing: theme.spacing.xLarge) {
       header
       statusSection
       actionSection
       installLogViewer
       Spacer(minLength: .zero)
     }
-    .padding(DesignTokens.Spacing.x6)
+    .padding(theme.spacing.xLarge)
     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-    .background(DesignTokens.Colors.background)
+    .background(theme.color.background.base)
     .onAppear {
       send(.onAppear)
     }
   }
 
   private var header: some View {
-    VStack(alignment: .leading, spacing: DesignTokens.Spacing.x2) {
+    VStack(alignment: .leading, spacing: theme.spacing.small) {
       Text("시뮬레이터 환경 설정")
-        .font(DesignTokens.Typography.title1.font)
-        .foregroundStyle(DesignTokens.Colors.text)
+        .typography(theme.typography.title.large)
+        .foregroundStyle(theme.color.foreground.primary)
 
       Text("Xcode 및 Simulator 설치 상태를 확인하고 필요한 항목을 설치하세요.")
-        .font(DesignTokens.Typography.body.font)
-        .foregroundStyle(DesignTokens.Colors.mutedText)
+        .typography(theme.typography.body.large)
+        .foregroundStyle(theme.color.foreground.secondary)
     }
   }
 
   private var statusSection: some View {
-    VStack(alignment: .leading, spacing: DesignTokens.Spacing.x3) {
+    VStack(alignment: .leading, spacing: theme.spacing.medium) {
       statusRow(title: "Xcode", isReady: store.environmentStatus?.isXcodeInstalled)
       statusRow(title: "Simulator 앱", isReady: store.environmentStatus?.isSimulatorAppAvailable)
       statusRow(title: "simctl", isReady: store.environmentStatus?.isSimctlAvailable)
 
       if let status = store.environmentStatus {
         Text(status.detailMessage)
-          .font(DesignTokens.Typography.caption.font)
-          .foregroundStyle(status.isReady ? DesignTokens.Colors.success : DesignTokens.Colors.warning)
+          .typography(theme.typography.body.small)
+          .foregroundStyle(status.isReady ? theme.color.foreground.positive.normal : theme.color.foreground.warning.strong)
       }
 
       if let message = store.installErrorMessage {
         Text(message)
-          .font(DesignTokens.Typography.caption.font)
-          .foregroundStyle(DesignTokens.Colors.danger)
+          .typography(theme.typography.body.small)
+          .foregroundStyle(theme.color.foreground.critical.normal)
       }
     }
     .cardContainer()
   }
 
   private var actionSection: some View {
-    HStack(spacing: DesignTokens.Spacing.x3) {
+    HStack(spacing: theme.spacing.medium) {
       Button(action: { send(.installTapped) }) {
         Text(store.isInstalling ? "설치 중..." : installButtonTitle)
-          .font(DesignTokens.Typography.button.font)
       }
-      .buttonStyle(.borderedProminent)
-      .tint(DesignTokens.Colors.accent)
+      .buttonStyle(.brian(.solid))
+      .buttonTone(.brand)
+      .buttonSize(.small)
       .disabled(store.isInstalling || store.isChecking)
 
       Button(action: { send(.recheckTapped) }) {
         Text("다시 확인")
-          .font(DesignTokens.Typography.button.font)
       }
-      .buttonStyle(.bordered)
+      .buttonStyle(.brian(.weak))
+      .buttonSize(.small)
       .disabled(store.isInstalling)
 
       Button(action: { send(.clearLogsTapped) }) {
         Label("로그 지우기", systemImage: "trash")
-          .font(DesignTokens.Typography.button.font)
       }
-      .buttonStyle(.bordered)
+      .buttonStyle(.brian(.weak))
+      .buttonSize(.small)
       .disabled(store.installLogs.isEmpty)
 
       if store.isChecking {
-        ProgressView()
-          .controlSize(.small)
+        BrianLoadingSpinner(size: theme.spacing.large)
+          .foregroundStyle(theme.color.foreground.brand.normal)
+          .accessibilityLabel("설치 상태 확인 중")
       }
 
       Spacer(minLength: .zero)
@@ -97,19 +99,19 @@ public struct OnboardingView: View {
   private var installLogViewer: some View {
     ScrollViewReader { proxy in
       ScrollView {
-        LazyVStack(alignment: .leading, spacing: DesignTokens.Spacing.x1) {
+        LazyVStack(alignment: .leading, spacing: theme.spacing.xSmall) {
           if store.installLogs.isEmpty {
             Text("설치 로그가 여기에 표시됩니다.")
-              .font(DesignTokens.Typography.body.font)
-              .foregroundStyle(DesignTokens.Colors.mutedText)
+              .typography(theme.typography.body.large)
+              .foregroundStyle(theme.color.foreground.secondary)
               .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.vertical, DesignTokens.Spacing.x2)
+              .padding(.vertical, theme.spacing.small)
           }
 
           ForEach(Array(store.installLogs.enumerated()), id: \.offset) { index, line in
             Text(line)
-              .font(DesignTokens.Typography.caption.font.monospaced())
-              .foregroundStyle(DesignTokens.Colors.text)
+              .font(theme.typography.body.small.font.monospaced())
+              .foregroundStyle(theme.color.foreground.primary)
               .frame(maxWidth: .infinity, alignment: .leading)
               .textSelection(.enabled)
               .id(index)
@@ -158,31 +160,20 @@ public struct OnboardingView: View {
   }
 
   private func statusRow(title: String, isReady: Bool?) -> some View {
-    HStack(spacing: DesignTokens.Spacing.x2) {
-      Circle()
-        .fill(statusColor(isReady))
-        .frame(width: DesignTokens.Spacing.x2, height: DesignTokens.Spacing.x2)
-
+    HStack(spacing: theme.spacing.small) {
       Text(title)
-        .font(DesignTokens.Typography.body.font)
-        .foregroundStyle(DesignTokens.Colors.text)
+        .typography(theme.typography.body.large)
+        .foregroundStyle(theme.color.foreground.primary)
 
       Spacer(minLength: .zero)
 
-      Text(statusLabel(isReady))
-        .font(DesignTokens.Typography.caption.font)
-        .foregroundStyle(DesignTokens.Colors.mutedText)
+      if let isReady {
+        BrianBadge(title: isReady ? "완료" : "필요")
+          .badgeTone(isReady ? .positive : .warning)
+      } else {
+        BrianBadge(title: "확인 중")
+      }
     }
-  }
-
-  private func statusLabel(_ isReady: Bool?) -> String {
-    guard let isReady else { return "확인 중" }
-    return isReady ? "완료" : "필요"
-  }
-
-  private func statusColor(_ isReady: Bool?) -> Color {
-    guard let isReady else { return DesignTokens.Colors.border }
-    return isReady ? DesignTokens.Colors.success : DesignTokens.Colors.warning
   }
 
   private func scrollToBottom(_ proxy: ScrollViewProxy, animated: Bool) {

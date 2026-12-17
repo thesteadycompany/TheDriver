@@ -14,6 +14,7 @@ let package = Package(
   ],
   dependencies: [
     .package(url: "https://github.com/pointfreeco/swift-composable-architecture", exact: "1.27.0"),
+    .package(url: "https://github.com/thebriancompany/swift-brian-ui.git", exact: "0.3.2"),
   ],
   targets: [
     .target(
@@ -24,7 +25,10 @@ let package = Package(
       ]
     ),
     .target(
-      name: "DesignSystem"
+      name: "DesignSystem",
+      dependencies: [
+        .product(name: "BrianUI", package: "swift-brian-ui"),
+      ]
     ),
     .target(
       name: "Entities"

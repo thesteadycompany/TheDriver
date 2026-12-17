@@ -3,6 +3,7 @@ import SwiftUI
 
 @ViewAction(for: AndroidDevicePickerFeature.self)
 public struct AndroidDevicePickerView: View {
+  @Environment(\.theme) private var theme
   public let store: StoreOf<AndroidDevicePickerFeature>
 
   public init(store: StoreOf<AndroidDevicePickerFeature>) {
@@ -17,7 +18,7 @@ public struct AndroidDevicePickerView: View {
       ) {
         send(.saveTapped)
       }
-      .padding(.horizontal, DesignTokens.Spacing.x6)
+      .padding(.horizontal, theme.spacing.xLarge)
 
       ScrollView {
         ForEach(store.devices) { device in
@@ -27,12 +28,12 @@ public struct AndroidDevicePickerView: View {
           ) {
             send(.deviceTapped(device))
           }
-          .padding(.horizontal, DesignTokens.Spacing.x6)
+          .padding(.horizontal, theme.spacing.xLarge)
         }
       }
     }
-    .padding(.vertical, DesignTokens.Spacing.x8)
-    .background(DesignTokens.Colors.background)
+    .padding(.vertical, theme.spacing.xxLarge)
+    .background(theme.color.background.base)
     .onAppear {
       send(.onAppear)
     }

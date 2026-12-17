@@ -20,23 +20,21 @@ public struct AppBundleCellModel: Equatable, Identifiable, Sendable {
 }
 
 struct AppBundleCell: View {
+  @Environment(\.theme) private var theme
   let model: AppBundleCellModel
   let device: () -> Void
   let install: () -> Void
   
   var body: some View {
-    VStack(alignment: .leading, spacing: DesignTokens.Spacing.x4) {
-      HStack(spacing: DesignTokens.Spacing.x3) {
+    VStack(alignment: .leading, spacing: theme.spacing.large) {
+      HStack(spacing: theme.spacing.medium) {
         appIcon
         
         titleView
       }
       
-      HStack(spacing: DesignTokens.Spacing.x3) {
-        deviceButton
-        
-        installButton
-      }
+      deviceButton
+      installButton
     }
     .cardContainer()
   }
@@ -47,15 +45,15 @@ struct AppBundleCell: View {
     )
     .resizable()
     .frame(
-      width: DesignTokens.Spacing.x16,
-      height: DesignTokens.Spacing.x16
+      width: theme.spacing.xxLarge * 2,
+      height: theme.spacing.xxLarge * 2
     )
   }
   
   private var titleView: some View {
     Text(model.appBundle.name)
-      .font(DesignTokens.Typography.headline.font)
-      .foregroundStyle(DesignTokens.Colors.text)
+      .typography(theme.typography.label.large)
+      .foregroundStyle(theme.color.foreground.primary)
       .frame(maxWidth: .infinity, alignment: .leading)
   }
   
@@ -63,37 +61,26 @@ struct AppBundleCell: View {
     Button(action: device) {
       HStack {
         Text(deviceTitle)
-          .font(DesignTokens.Typography.body.font)
-          .foregroundStyle(
-            model.appBundle.platform == .android
-              ? (model.androidDevice == nil ? DesignTokens.Colors.mutedText : DesignTokens.Colors.text)
-              : (model.iOSDevice == nil ? DesignTokens.Colors.mutedText : DesignTokens.Colors.text)
-          )
+          .lineLimit(1)
+          .truncationMode(.middle)
           .frame(maxWidth: .infinity, alignment: .leading)
-        
+
         Image(systemName: "chevron.down")
-          .font(DesignTokens.Typography.body.font)
-          .foregroundStyle(DesignTokens.Colors.border)
       }
-      .padding(DesignTokens.Spacing.x2)
     }
-    .background {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-        .fill(DesignTokens.Colors.surface)
-    }
-    .overlay {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-        .stroke(DesignTokens.Colors.border, lineWidth: 1)
-    }
+    .buttonStyle(.brian(.weak))
+    .buttonSize(.small)
+    .help(deviceTitle)
   }
   
   private var installButton: some View {
     Button(action: install) {
       Text("설치 및 실행")
-        .font(DesignTokens.Typography.button.font)
+        .frame(maxWidth: .infinity)
     }
-    .buttonStyle(.borderedProminent)
-    .tint(DesignTokens.Colors.accent)
+    .buttonStyle(.brian(.solid))
+    .buttonTone(.brand)
+    .buttonSize(.small)
     .disabled(isInstallDisabled)
   }
 

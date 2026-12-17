@@ -2,6 +2,7 @@ import DesignSystem
 import SwiftUI
 
 struct ToastContentView: View {
+  @Environment(\.theme) private var theme
   let toast: Toast
   
   var body: some View {
@@ -9,18 +10,18 @@ struct ToastContentView: View {
       icon
       message
     }
-    .padding(.vertical, DesignTokens.Spacing.x4)
-    .padding(.horizontal, DesignTokens.Spacing.x6)
+    .padding(.vertical, theme.spacing.large)
+    .padding(.horizontal, theme.spacing.xLarge)
     .background {
       Capsule()
-        .foregroundStyle(DesignTokens.Colors.surface)
+        .foregroundStyle(theme.color.background.elevated)
     }
   }
   
   private var message: some View {
     Text(toast.message)
-      .font(DesignTokens.Typography.title2.font)
-      .foregroundStyle(DesignTokens.Colors.text)
+      .typography(theme.typography.title.medium)
+      .foregroundStyle(theme.color.foreground.primary)
   }
   
   @ViewBuilder
@@ -33,25 +34,25 @@ struct ToastContentView: View {
       Image(systemName: "checkmark.circle.fill")
         .renderingMode(.template)
         .resizable()
-        .frame(width: DesignTokens.Spacing.x6, height: DesignTokens.Spacing.x6)
-        .foregroundStyle(DesignTokens.Colors.success)
-        .padding(.trailing, DesignTokens.Spacing.x4)
+        .frame(width: theme.spacing.xLarge, height: theme.spacing.xLarge)
+        .foregroundStyle(theme.color.foreground.positive.normal)
+        .padding(.trailing, theme.spacing.large)
       
     case .failure:
       Image(systemName: "x.circle.fill")
         .renderingMode(.template)
         .resizable()
-        .frame(width: DesignTokens.Spacing.x6, height: DesignTokens.Spacing.x6)
-        .foregroundStyle(DesignTokens.Colors.danger)
-        .padding(.trailing, DesignTokens.Spacing.x4)
+        .frame(width: theme.spacing.xLarge, height: theme.spacing.xLarge)
+        .foregroundStyle(theme.color.foreground.critical.normal)
+        .padding(.trailing, theme.spacing.large)
       
     case .warning:
       Image(systemName: "exclamationmark.triangle.fill")
         .renderingMode(.template)
         .resizable()
-        .frame(width: DesignTokens.Spacing.x6, height: DesignTokens.Spacing.x6)
-        .foregroundStyle(DesignTokens.Colors.warning)
-        .padding(.trailing, DesignTokens.Spacing.x4)
+        .frame(width: theme.spacing.xLarge, height: theme.spacing.xLarge)
+        .foregroundStyle(theme.color.foreground.warning.strong)
+        .padding(.trailing, theme.spacing.large)
     }
   }
 }

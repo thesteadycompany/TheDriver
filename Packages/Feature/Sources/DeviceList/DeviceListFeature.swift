@@ -45,7 +45,7 @@ public struct DeviceListFeature {
 
     var title: String {
       switch self {
-      case .all: return "All"
+      case .all: return "전체"
       case .ios: return "iOS"
       case .android: return "Android"
       }

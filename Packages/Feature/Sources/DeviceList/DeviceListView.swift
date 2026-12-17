@@ -3,6 +3,7 @@ import SwiftUI
 
 @ViewAction(for: DeviceListFeature.self)
 public struct DeviceListView: View {
+  @Environment(\.theme) private var theme
   public let store: StoreOf<DeviceListFeature>
   
   public init(store: StoreOf<DeviceListFeature>) {
@@ -11,7 +12,7 @@ public struct DeviceListView: View {
   
   public var body: some View {
     ScrollView {
-      VStack(spacing: DesignTokens.Spacing.x8) {
+      VStack(spacing: theme.spacing.xxLarge) {
         filterView
 
         if store.selectedFilter.showsIOS {
@@ -30,84 +31,49 @@ public struct DeviceListView: View {
           androidDevicesView
         }
       }
-      .padding(.horizontal, DesignTokens.Spacing.x6)
-      .padding(.vertical, DesignTokens.Spacing.x8)
+      .padding(.horizontal, theme.spacing.xLarge)
+      .padding(.vertical, theme.spacing.xxLarge)
     }
     .onAppear {
       send(.onAppear)
     }
-    .background(DesignTokens.Colors.background)
+    .background(theme.color.background.base)
   }
 
   private var filterView: some View {
-    HStack(spacing: DesignTokens.Spacing.x2) {
+    HStack(spacing: theme.spacing.small) {
       ForEach(DeviceListFeature.DeviceFilter.allCases) { filter in
-        Button {
+        BrianChip(isSelected: store.selectedFilter == filter) {
           send(.filterTapped(filter))
         } label: {
           Text(filter.title)
-            .font(DesignTokens.Typography.button.font)
-            .foregroundStyle(
-              store.selectedFilter == filter
-                ? DesignTokens.Colors.surface
-                : DesignTokens.Colors.text
-            )
-            .padding(.vertical, DesignTokens.Spacing.x2)
-            .padding(.horizontal, DesignTokens.Spacing.x4)
             .frame(maxWidth: .infinity)
-            .background {
-              RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
-                .fill(
-                  store.selectedFilter == filter
-                    ? DesignTokens.Colors.accent
-                    : DesignTokens.Colors.surface
-                )
-            }
-            .overlay {
-              RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
-                .stroke(DesignTokens.Colors.border, lineWidth: 1)
-            }
         }
-        .buttonStyle(.plain)
+        .accessibilityAddTraits(store.selectedFilter == filter ? .isSelected : [])
       }
     }
   }
 
   private var androidDevicesView: some View {
     VStack(spacing: .zero) {
-      HStack(spacing: DesignTokens.Spacing.x2) {
+      HStack(spacing: theme.spacing.small) {
         Text("Android 기기")
-          .font(DesignTokens.Typography.title2.font)
-          .foregroundStyle(DesignTokens.Colors.text)
+          .typography(theme.typography.title.medium)
+          .foregroundStyle(theme.color.foreground.primary)
 
-        Text("\(store.filteredAndroidBootedDevices.count + store.filteredAndroidShutdownDevices.count)")
-          .font(DesignTokens.Typography.caption.font)
-          .foregroundStyle(DesignTokens.Colors.accent)
-          .padding(.vertical, DesignTokens.Spacing.x1)
-          .padding(.horizontal, DesignTokens.Spacing.x2)
-          .background {
-            RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
-              .fill(DesignTokens.Colors.surfaceAccent)
-          }
+        BrianBadge(title: "\(store.filteredAndroidBootedDevices.count + store.filteredAndroidShutdownDevices.count)")
+          .badgeTone(.brand)
 
         Spacer()
       }
-      .padding(.bottom, DesignTokens.Spacing.x3)
+      .padding(.bottom, theme.spacing.medium)
 
       if store.filteredAndroidBootedDevices.isEmpty && store.filteredAndroidShutdownDevices.isEmpty {
         Text("표시할 Android 에뮬레이터가 없습니다.")
-          .font(DesignTokens.Typography.body.font)
-          .foregroundStyle(DesignTokens.Colors.mutedText)
+          .typography(theme.typography.body.large)
+          .foregroundStyle(theme.color.foreground.secondary)
           .frame(maxWidth: .infinity, alignment: .leading)
-          .padding(DesignTokens.Spacing.x4)
-          .background {
-            RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-              .fill(DesignTokens.Colors.surface)
-          }
-          .overlay {
-            RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-              .stroke(DesignTokens.Colors.border, lineWidth: 1)
-          }
+          .cardContainer()
       } else {
         LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: 3)) {
           ForEach(store.filteredAndroidBootedDevices + store.filteredAndroidShutdownDevices) { device in
@@ -120,41 +86,33 @@ public struct DeviceListView: View {
 
   private func androidDeviceCell(_ device: EmulatorDevice) -> some View {
     VStack(alignment: .leading, spacing: .zero) {
-      HStack(spacing: 4) {
+      HStack(spacing: theme.spacing.xSmall) {
         DeviceStateBadge(state: device.state)
-        Text("Android")
-          .font(DesignTokens.Typography.caption.font)
-          .foregroundStyle(DesignTokens.Colors.mutedText)
-          .padding(.vertical, DesignTokens.Spacing.x1)
-          .padding(.horizontal, DesignTokens.Spacing.x2)
-          .background {
-            RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
-              .foregroundStyle(DesignTokens.Colors.surfaceAccent)
-          }
+        BrianBadge(title: "Android")
       }
 
       Text(device.displayName)
-        .font(DesignTokens.Typography.headline.font)
-        .foregroundStyle(DesignTokens.Colors.text)
+        .typography(theme.typography.label.large)
+        .foregroundStyle(theme.color.foreground.primary)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, DesignTokens.Spacing.x2)
+        .padding(.top, theme.spacing.small)
 
       Text(device.serial)
-        .font(DesignTokens.Typography.caption.font)
-        .foregroundStyle(DesignTokens.Colors.mutedText)
+        .typography(theme.typography.body.small)
+        .foregroundStyle(theme.color.foreground.secondary)
         .lineLimit(1)
         .truncationMode(.middle)
-        .padding(.top, DesignTokens.Spacing.x2)
+        .padding(.top, theme.spacing.small)
 
       Button {
         send(.androidDeviceTapped(device))
       } label: {
         Text(device.state.isBooted ? "종료하기" : "실행하기")
-          .font(DesignTokens.Typography.button.font)
       }
-      .buttonStyle(.borderedProminent)
-      .tint(DesignTokens.Colors.accent)
-      .padding(.top, DesignTokens.Spacing.x4)
+      .buttonStyle(.brian(.solid))
+      .buttonTone(.brand)
+      .buttonSize(.small)
+      .padding(.top, theme.spacing.large)
     }
     .cardContainer()
   }

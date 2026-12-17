@@ -1,5 +1,4 @@
 import AppBundleClient
-import CasePaths
 import EmulatorClient
 import FeatureCore
 import SimulatorClient
@@ -10,14 +9,6 @@ import XCTest
 
 @MainActor
 final class AppCenterFeatureTests: XCTestCase {
-  private let setRunningAppCasePath = AnyCasePath<AppCenterFeature.Action, RunningApp?>(
-    embed: { .local(.setRunningApp($0)) },
-    extract: { action in
-      guard case let .local(.setRunningApp(runningApp)) = action else { return nil }
-      return runningApp
-    }
-  )
-
   func testUploadTappedPresentsFileImporter() async {
     let store = TestStore(initialState: AppCenterFeature.State()) {
       AppCenterFeature().body
@@ -54,16 +45,8 @@ final class AppCenterFeatureTests: XCTestCase {
       $0[ToastClient.self].show = { _ in }
     }
 
-    let setModelsCasePath = AnyCasePath<AppCenterFeature.Action, [AppBundleCellModel]>(
-      embed: { .local(.setModels($0)) },
-      extract: { action in
-        guard case let .local(.setModels(models)) = action else { return nil }
-        return models
-      }
-    )
-
     await store.send(.view(.fileSelected(.success(newBundle.url))))
-    await store.receive(setModelsCasePath) { state in
+    await store.receive(\.local.setModels) { state in
       state.models = .init(uniqueElements: [.init(appBundle: newBundle)])
     }
   }
@@ -136,7 +119,7 @@ final class AppCenterFeatureTests: XCTestCase {
     }
 
     await store.send(.view(.installTapped(model)))
-    await store.receive(setRunningAppCasePath) {
+    await store.receive(\.local.setRunningApp) {
       $0.$runningApp.withLock {
         $0 = .init(
           platform: .ios,
@@ -184,7 +167,7 @@ final class AppCenterFeatureTests: XCTestCase {
     }
 
     await store.send(.view(.installTapped(model)))
-    await store.receive(setRunningAppCasePath) {
+    await store.receive(\.local.setRunningApp) {
       $0.$runningApp.withLock {
         $0 = .init(
           platform: .android,

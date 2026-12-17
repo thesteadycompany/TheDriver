@@ -1,3 +1,4 @@
+@_exported import BrianUI
 @_exported import Foundation
 @_exported import SwiftUI
 

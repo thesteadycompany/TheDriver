@@ -1,5 +1,5 @@
 {
-  "originHash" : "d416c3b1ce0707ab01796bc34882df60d10be11d73576c43e44dac87ac32fe52",
+  "originHash" : "830ed826457403d841dc77b88ac89a89db0d3ab9168622add4116b5ffd9c0dd0",
   "pins" : [
     {
       "identity" : "combine-schedulers",
@@ -8,6 +8,24 @@
       "state" : {
         "revision" : "114354e8c1667a2edc4993700fb9fa4f90157b56",
         "version" : "1.2.2"
+      }
+    },
+    {
+      "identity" : "swift-brian-symbols",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/thebriancompany/swift-brian-symbols",
+      "state" : {
+        "revision" : "60acabd4e948aa575f48c62325d91e48e5006f44",
+        "version" : "0.11.0"
+      }
+    },
+    {
+      "identity" : "swift-brian-ui",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/thebriancompany/swift-brian-ui.git",
+      "state" : {
+        "revision" : "1bb53f84ea9cd4088483cf5e73fccd903e70275a",
+        "version" : "0.3.2"
       }
     },
     {

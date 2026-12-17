@@ -4,6 +4,7 @@ import Onboarding
 import SwiftUI
 
 public struct AppView: View {
+  @Environment(\.theme) private var theme
   @Bindable public var store: StoreOf<AppFeature>
   
   public init(store: StoreOf<AppFeature>) {
@@ -20,8 +21,8 @@ public struct AppView: View {
       )
       .interactiveDismissDisabled(store.onboarding.isEnvironmentReady == false)
     }
-    .tint(DesignTokens.Colors.accent)
-    .background(DesignTokens.Colors.background)
+    .tint(theme.color.foreground.brand.normal)
+    .background(theme.color.background.base)
     .frame(minWidth: 800, minHeight: 400)
   }
 }

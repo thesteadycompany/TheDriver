@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 
 struct AppCenterUploadButton: View {
+  @Environment(\.theme) private var theme
   let action: () -> Void
   let onDropAppURL: (URL) -> Void
   
@@ -12,49 +13,44 @@ struct AppCenterUploadButton: View {
     HStack {
       VStack(alignment: .leading, spacing: .zero) {
         Text("파일을 업로드해 주세요")
-          .font(DesignTokens.Typography.headline.font)
-          .foregroundStyle(DesignTokens.Colors.text)
+          .typography(theme.typography.label.large)
+          .foregroundStyle(theme.color.foreground.primary)
         
         Text("드래그 또는 + 버튼을 통해 업로드 해주세요.")
-          .font(DesignTokens.Typography.body.font)
-          .foregroundStyle(DesignTokens.Colors.mutedText)
-          .padding(.top, DesignTokens.Spacing.x2)
+          .typography(theme.typography.body.large)
+          .foregroundStyle(theme.color.foreground.secondary)
+          .padding(.top, theme.spacing.small)
         
         Text("지원하는 파일 (.app, .apk)")
-          .font(DesignTokens.Typography.body.font)
-          .foregroundStyle(DesignTokens.Colors.mutedText)
-          .padding(.top, DesignTokens.Spacing.x1)
+          .typography(theme.typography.body.large)
+          .foregroundStyle(theme.color.foreground.secondary)
+          .padding(.top, theme.spacing.xSmall)
       }
       
       Spacer()
       
       Button(action: action) {
-        Image(systemName: "plus")
-          .font(DesignTokens.Typography.title2.font)
-          .foregroundStyle(DesignTokens.Colors.accent)
-          .padding(DesignTokens.Spacing.x3)
+        Label("앱 파일 선택", systemImage: "plus")
+          .labelStyle(.iconOnly)
       }
-      .clipShape(.circle)
-      .background {
-        Circle()
-          .fill(DesignTokens.Colors.surfaceAccent)
-      }
+      .buttonStyle(.brian(.weak, shape: .circle))
+      .buttonTone(.brand)
     }
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity)
-    .padding(DesignTokens.Spacing.x6)
+    .padding(theme.spacing.xLarge)
     .background {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
+      RoundedRectangle(cornerRadius: theme.radius.medium)
         .fill(
           isDropTargeted
-            ? DesignTokens.Colors.surfaceAccent.opacity(0.12)
-            : DesignTokens.Colors.surface
+            ? theme.color.background.brand.weak.normal
+            : theme.color.background.elevated
         )
     }
     .overlay {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
+      RoundedRectangle(cornerRadius: theme.radius.medium)
         .stroke(
-          isDropTargeted ? DesignTokens.Colors.accent : DesignTokens.Colors.border,
+          isDropTargeted ? theme.color.border.brand.solid : theme.color.border.subtle,
           lineWidth: isDropTargeted ? 2 : 1
         )
     }

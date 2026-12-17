@@ -2,6 +2,7 @@ import FeatureCore
 import SwiftUI
 
 struct DeviceCell: View {
+  @Environment(\.theme) private var theme
   let device: SimulatorDevice
   let action: () -> Void
   
@@ -17,47 +18,34 @@ struct DeviceCell: View {
   
   var body: some View {
     VStack(alignment: .leading, spacing: .zero) {
-      HStack(spacing: 4) {
+      HStack(spacing: theme.spacing.xSmall) {
         DeviceStateBadge(state: device.state)
-        
-        osView
+        BrianBadge(title: device.os)
       }
       
       titleView
-        .padding(.top, DesignTokens.Spacing.x2)
+        .padding(.top, theme.spacing.small)
       
       actionButton
-        .padding(.top, DesignTokens.Spacing.x4)
+        .padding(.top, theme.spacing.large)
     }
     .cardContainer()
   }
   
-  private var osView: some View {
-    Text(device.os)
-      .font(DesignTokens.Typography.caption.font)
-      .foregroundStyle(DesignTokens.Colors.mutedText)
-      .padding(.vertical, DesignTokens.Spacing.x1)
-      .padding(.horizontal, DesignTokens.Spacing.x2)
-      .background {
-        RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
-          .foregroundStyle(DesignTokens.Colors.surfaceAccent)
-      }
-  }
-  
   private var titleView: some View {
     Text(device.name)
-      .font(DesignTokens.Typography.headline.font)
-      .foregroundStyle(DesignTokens.Colors.text)
+      .typography(theme.typography.label.large)
+      .foregroundStyle(theme.color.foreground.primary)
       .frame(maxWidth: .infinity, alignment: .leading)
   }
   
   private var actionButton: some View {
     Button(action: action) {
       Text(buttonTitle)
-        .font(DesignTokens.Typography.button.font)
     }
-    .buttonStyle(.borderedProminent)
-    .tint(DesignTokens.Colors.accent)
+    .buttonStyle(.brian(.solid))
+    .buttonTone(.brand)
+    .buttonSize(.small)
     .disabled(!device.isAvailable)
   }
 }

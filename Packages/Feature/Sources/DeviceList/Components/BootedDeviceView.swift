@@ -2,10 +2,13 @@ import FeatureCore
 import SwiftUI
 
 struct BootedDeviceView: View {
+  @Environment(\.theme) private var theme
   let devices: [SimulatorDevice]
   let action: (SimulatorDevice) -> Void
 
-  private let columns = Array(repeating: GridItem(.flexible(), spacing: DesignTokens.Spacing.x4), count: 3)
+  private var columns: [GridItem] {
+    Array(repeating: GridItem(.flexible(), spacing: theme.spacing.large), count: 3)
+  }
   
   var body: some View {
     VStack(spacing: .zero) {
@@ -13,9 +16,9 @@ struct BootedDeviceView: View {
         emptyState
       } else {
         header
-          .padding(.bottom, DesignTokens.Spacing.x3)
+          .padding(.bottom, theme.spacing.medium)
         
-        LazyVGrid(columns: columns, spacing: DesignTokens.Spacing.x4) {
+        LazyVGrid(columns: columns, spacing: theme.spacing.large) {
           ForEach(devices) { device in
             DeviceCell(device: device) {
               action(device)
@@ -27,54 +30,40 @@ struct BootedDeviceView: View {
   }
 
   private var header: some View {
-    HStack(spacing: DesignTokens.Spacing.x2) {
-      Text("실행중인 기기")
-        .font(DesignTokens.Typography.title2.font)
-        .foregroundStyle(DesignTokens.Colors.text)
+    HStack(spacing: theme.spacing.small) {
+      Text("실행 중인 기기")
+        .typography(theme.typography.title.medium)
+        .foregroundStyle(theme.color.foreground.primary)
       
-      Text("\(devices.count)")
-        .font(DesignTokens.Typography.caption.font)
-        .foregroundStyle(DesignTokens.Colors.accent)
-        .padding(.vertical, DesignTokens.Spacing.x1)
-        .padding(.horizontal, DesignTokens.Spacing.x2)
-        .background {
-          RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
-            .fill(DesignTokens.Colors.surfaceAccent)
-        }
-      
+      BrianBadge(title: "\(devices.count)")
+        .badgeTone(.brand)
+
       Spacer()
     }
   }
 
   private var emptyState: some View {
-    VStack(spacing: DesignTokens.Spacing.x2) {
+    VStack(spacing: theme.spacing.small) {
       Image(systemName: "iphone.slash")
-        .font(DesignTokens.Typography.title2.font)
-        .foregroundStyle(DesignTokens.Colors.accent)
-        .padding(DesignTokens.Spacing.x3)
+        .typography(theme.typography.title.medium)
+        .foregroundStyle(theme.color.foreground.brand.normal)
+        .padding(theme.spacing.medium)
         .background {
           Circle()
-            .fill(DesignTokens.Colors.surfaceAccent)
+            .fill(theme.color.background.brand.weak.normal)
         }
       
-      Text("실행중인 기기가 없습니다")
-        .font(DesignTokens.Typography.headline.font)
-        .foregroundStyle(DesignTokens.Colors.text)
+      Text("실행 중인 기기가 없습니다")
+        .typography(theme.typography.label.large)
+        .foregroundStyle(theme.color.foreground.primary)
       
       Text("기기를 실행하면 여기에 표시됩니다")
-        .font(DesignTokens.Typography.body.font)
-        .foregroundStyle(DesignTokens.Colors.mutedText)
+        .typography(theme.typography.body.large)
+        .foregroundStyle(theme.color.foreground.secondary)
     }
     .multilineTextAlignment(.center)
     .frame(maxWidth: .infinity)
-    .padding(DesignTokens.Spacing.x6)
-    .background {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-        .fill(DesignTokens.Colors.surface)
-    }
-    .overlay {
-      RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-        .stroke(DesignTokens.Colors.border, lineWidth: 1)
-    }
+    .padding(theme.spacing.small)
+    .cardContainer()
   }
 }

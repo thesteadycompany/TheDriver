@@ -2,38 +2,27 @@ import FeatureCore
 import SwiftUI
 
 struct AndroidDevicePickerCell: View {
+  @Environment(\.theme) private var theme
   let device: EmulatorDevice
   let isCurrent: Bool
   let action: () -> Void
 
   var body: some View {
     Button(action: action) {
-      VStack(alignment: .leading, spacing: DesignTokens.Spacing.x2) {
+      VStack(alignment: .leading, spacing: theme.spacing.small) {
         Text(deviceStateTitle)
-          .font(DesignTokens.Typography.caption.font)
-          .foregroundStyle(DesignTokens.Colors.mutedText)
+          .typography(theme.typography.body.small)
+          .foregroundStyle(theme.color.foreground.secondary)
 
         Text(device.displayName)
-          .font(DesignTokens.Typography.body.font)
-          .foregroundStyle(DesignTokens.Colors.text)
+          .typography(theme.typography.body.large)
+          .foregroundStyle(theme.color.foreground.primary)
           .frame(maxWidth: .infinity, alignment: .leading)
       }
-      .padding(DesignTokens.Spacing.x4)
-      .background {
-        RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-          .fill(
-            isCurrent ? DesignTokens.Colors.surfaceAccent : DesignTokens.Colors.surface
-          )
-      }
-      .overlay {
-        RoundedRectangle(cornerRadius: DesignTokens.Radius.card)
-          .stroke(
-            isCurrent ? DesignTokens.Colors.accent : DesignTokens.Colors.border,
-            lineWidth: 1
-          )
-      }
+      .cardContainer(isSelected: isCurrent)
     }
-    .buttonStyle(.plain)
+    .buttonStyle(.press)
+    .accessibilityAddTraits(isCurrent ? .isSelected : [])
   }
 
   private var deviceStateTitle: String {

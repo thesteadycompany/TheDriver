@@ -2,6 +2,7 @@ import FeatureCore
 import SwiftUI
 
 struct AndroidDevicePickerHeaderView: View {
+  @Environment(\.theme) private var theme
   let appBundle: AppBundle
   let isEnabled: Bool
   let action: () -> Void
@@ -24,24 +25,24 @@ struct AndroidDevicePickerHeaderView: View {
     )
     .resizable()
     .frame(
-      width: DesignTokens.Spacing.x16,
-      height: DesignTokens.Spacing.x16
+      width: theme.spacing.xxLarge * 2,
+      height: theme.spacing.xxLarge * 2
     )
   }
 
   private var titleView: some View {
     Text(appBundle.name)
-      .font(DesignTokens.Typography.headline.font)
-      .foregroundStyle(DesignTokens.Colors.text)
+      .typography(theme.typography.label.large)
+      .foregroundStyle(theme.color.foreground.primary)
   }
 
   private var actionButton: some View {
     Button(action: action) {
       Text("저장하기")
-        .font(DesignTokens.Typography.button.font)
     }
-    .buttonStyle(.borderedProminent)
-    .tint(DesignTokens.Colors.accent)
+    .buttonStyle(.brian(.solid))
+    .buttonTone(.brand)
+    .buttonSize(.small)
     .disabled(!isEnabled)
   }
 }

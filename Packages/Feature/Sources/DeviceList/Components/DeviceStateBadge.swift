@@ -5,19 +5,8 @@ struct DeviceStateBadge: View {
   let state: DeviceState
   
   var body: some View {
-    Text(state.title)
-      .font(DesignTokens.Typography.caption.font)
-      .foregroundStyle(state.isBooted ? DesignTokens.Colors.accent : DesignTokens.Colors.mutedText)
-      .padding(.vertical, DesignTokens.Spacing.x1)
-      .padding(.horizontal, DesignTokens.Spacing.x2)
-      .background {
-        RoundedRectangle(cornerRadius: DesignTokens.Radius.control)
-          .foregroundStyle(
-            state.isBooted
-              ? DesignTokens.Colors.accent.opacity(0.15)
-              : DesignTokens.Colors.surfaceAccent
-          )
-      }
+    BrianBadge(title: state.title)
+      .badgeTone(state.isBooted ? .brand : .neutral)
   }
 }
 

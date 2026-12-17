@@ -6,8 +6,12 @@ import UniformTypeIdentifiers
 
 @ViewAction(for: AppCenterFeature.self)
 public struct AppCenterView: View {
+  @Environment(\.theme) private var theme
   @Bindable public var store: StoreOf<AppCenterFeature>
-  private let columns = Array(repeating: GridItem(.flexible()), count: 3)
+  private var columns: [GridItem] {
+    [GridItem(.adaptive(minimum: 220), spacing: theme.spacing.large)]
+  }
+
   private let importableTypes: [UTType] = [UTType.applicationBundle, UTType(filenameExtension: "apk")].compactMap { $0 }
   
   public init(store: StoreOf<AppCenterFeature>) {
@@ -16,14 +20,14 @@ public struct AppCenterView: View {
   
   public var body: some View {
     ScrollView {
-      VStack(spacing: DesignTokens.Spacing.x8) {
+      VStack(spacing: theme.spacing.xxLarge) {
         AppCenterUploadButton {
           send(.uploadTapped)
         } onDropAppURL: { url in
           send(.fileSelected(.success(url)))
         }
         
-        LazyVGrid(columns: columns) {
+        LazyVGrid(columns: columns, spacing: theme.spacing.large) {
           ForEach(store.models) { model in
             AppBundleCell(model: model) {
               send(.deviceTapped(model))
@@ -33,10 +37,10 @@ public struct AppCenterView: View {
           }
         }
       }
-      .padding(.horizontal, DesignTokens.Spacing.x6)
-      .padding(.vertical, DesignTokens.Spacing.x8)
+      .padding(.horizontal, theme.spacing.xLarge)
+      .padding(.vertical, theme.spacing.xxLarge)
     }
-    .background(DesignTokens.Colors.background)
+    .background(theme.color.background.base)
     .fileImporter(
       isPresented: $store.isFileImporterPresented,
       allowedContentTypes: importableTypes

@@ -9,7 +9,7 @@ TheDriver는 iOS 시뮬레이터와 Android 에뮬레이터를 제어하는 Swif
 - [App](Packages/App/Sources)에서 루트와 탭을 조합한다. 화면별 리듀서와 뷰는 [Feature](Packages/Feature/Sources)에 둔다.
 - Feature에서는 TCA, Entities, DesignSystem을 [FeatureCore](Packages/Platform/Sources/FeatureCore/FeatureCore.swift)를 통해 가져온다.
 - 파일 분석, 프로세스 실행, 기기 제어는 [Clients](Packages/Clients/Sources)에 둔다. Client 타깃은 Platform의 [ClientCore](Packages/Platform/Sources/ClientCore/ClientCore.swift)에 의존하며, 이 모듈은 `Entities`를 다시 내보낸다.
-- [Platform](Packages/Platform/Sources)의 `Entities`에 공유 모델을, `DesignSystem`에 공통 UI와 디자인 토큰을 둔다. 상위 패키지에 의존하지 않는다.
+- [Platform](Packages/Platform/Sources)의 `Entities`에 공유 모델을 둔다. `DesignSystem`은 BrianUI를 다시 내보내고 앱 공통 UI를 제공한다. 상위 패키지에 의존하지 않는다.
 
 ## TCA와 화면 흐름
 
@@ -29,7 +29,7 @@ TheDriver는 iOS 시뮬레이터와 Android 에뮬레이터를 제어하는 Swif
 
 - Client API는 `Client.swift`에 `@DependencyClient`로 선언하고 실제 구현은 `Live.swift`의 `DependencyKey`로 연결한다. 리듀서에서는 `@Dependency`로 주입한다. [SimulatorClient](Packages/Clients/Sources/SimulatorClient)를 참고한다.
 - 비동기 작업에는 `async`와 `throws`를 우선 사용하고 동시성 경계를 넘는 값은 `Sendable`을 고려한다.
-- 사용자에게 보이는 문구는 한국어로 작성한다. 색상, 글꼴, 간격, 모서리 반경은 [DesignTokens](Packages/Platform/Sources/DesignSystem/DesignTokens.swift)를 사용한다.
+- 사용자에게 보이는 문구는 한국어로 작성한다. 색상, 글꼴, 간격, 모서리 반경은 [BrianUI](https://github.com/thebriancompany/swift-brian-ui/tree/0.3.2)의 `@Environment(\.theme)`에서 가져온다.
 - 식별자는 `baseURL`, `deviceID`처럼 표기한다. SwiftUI 뷰 빌더에서는 명시적 `return`을 생략하고, 합성 가능한 `Equatable`은 직접 구현하지 않는다.
 
 ## 변경 후 확인
