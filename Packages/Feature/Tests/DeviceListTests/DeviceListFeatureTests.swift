@@ -1,17 +1,21 @@
 import EmulatorClient
 import FeatureCore
 import SimulatorClient
-import XCTest
+import Testing
 
 @testable import DeviceList
 
+@Suite("기기 목록")
 @MainActor
-final class DeviceListFeatureTests: XCTestCase {
-  func testAndroidBootUsesRawAVDName() async {
-    let recorder = AndroidBootRecorder()
+struct DeviceListFeatureTests {
+  @Test("종료된 Android 기기를 켜면 표시 이름 대신 원래 AVD 이름으로 부팅한다")
+  func bootingAndroidDeviceUsesRawAVDName() async {
+    // Given
+    let bootedName = LockIsolated<String?>(nil)
+    let (responses, continuation) = AsyncStream<EmulatorClient.Devices>.makeStream()
     let device = EmulatorDevice(
       serial: "avd:Medium_Phone_API_36.1",
-      name: "Medium_Phone_API_36.1",
+      name: "Medium Phone API 36.1",
       avdName: "Medium_Phone_API_36.1",
       state: .shutdown
     )
@@ -23,33 +27,29 @@ final class DeviceListFeatureTests: XCTestCase {
       DeviceListFeature().body
     } withDependencies: {
       $0[EmulatorClient.self].bootDevice = { avdName in
-        await recorder.recordBoot(avdName: avdName)
+        bootedName.setValue(avdName)
       }
       $0[EmulatorClient.self].requestDevices = {
-        .init(bootedDevices: [], shutdownDevices: [device])
+        var iterator = responses.makeAsyncIterator()
+        return try #require(await iterator.next())
       }
       $0[SimulatorClient.self].requestDevices = {
         .init(bootedDevices: [], shutdownGroups: [])
       }
     }
-    store.exhaustivity = .off
 
+    // When
     await store.send(.view(.androidDeviceTapped(device)))
+
+    // Then
+    await store.receive(\.local.reload)
+    #expect(bootedName.value == "Medium_Phone_API_36.1")
+
+    // 병렬로 요청한 목록 중 iOS 응답을 먼저 처리한 뒤 Android 응답을 보낸다.
+    await store.receive(\.local.setIOSDevices)
+    continuation.yield(.init(bootedDevices: [], shutdownDevices: [device]))
+    continuation.finish()
+    await store.receive(\.local.setAndroidDevices)
     await store.finish()
-
-    let bootAVDName = await recorder.bootedAVDName()
-    XCTAssertEqual(bootAVDName, "Medium_Phone_API_36.1")
-  }
-}
-
-private actor AndroidBootRecorder {
-  private var avdName: String?
-
-  func recordBoot(avdName: String) {
-    self.avdName = avdName
-  }
-
-  func bootedAVDName() -> String? {
-    avdName
   }
 }

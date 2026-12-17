@@ -1,11 +1,15 @@
 import FeatureCore
-import XCTest
+import Foundation
+import Testing
 
 @testable import AndroidDevicePicker
 
+@Suite("Android 기기 선택")
 @MainActor
-final class AndroidDevicePickerFeatureTests: XCTestCase {
-  func testDeviceTappedUpdatesCurrentDevice() async {
+struct AndroidDevicePickerFeatureTests {
+  @Test("기기를 선택하면 현재 선택된 기기가 변경된다")
+  func selectingDeviceUpdatesCurrentDevice() async {
+    // Given
     let appBundle = AppBundle(
       id: "com.example.android",
       platform: .android,
@@ -25,6 +29,7 @@ final class AndroidDevicePickerFeatureTests: XCTestCase {
       AndroidDevicePickerFeature().body
     }
 
+    // When & Then
     await store.send(.view(.deviceTapped(device))) {
       $0.current = device
     }

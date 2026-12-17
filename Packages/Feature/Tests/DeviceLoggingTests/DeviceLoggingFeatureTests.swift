@@ -1,28 +1,33 @@
 import EmulatorClient
 import FeatureCore
 import SimulatorClient
-import XCTest
+import Testing
 
 @testable import DeviceLogging
 
+@Suite("기기 로그")
 @MainActor
-final class DeviceLoggingFeatureTests: XCTestCase {
-  func testOnAppearStartsLoggingWithSubsystemAndAllOSLogLevelsPredicate() async {
-    let recorder = PredicateRecorder()
-    let store = TestStore(initialState: makeStateWithRunningApp()) {
+struct DeviceLoggingFeatureTests {
+  @Test("iOS 로그 화면을 열면 실행 중인 앱의 모든 로그 수준을 수집한다")
+  func openingIOSLogsFiltersBySubsystemAndAllLogLevels() async {
+    // Given
+    let predicate = LockIsolated<String?>(nil)
+    let (stream, continuation) = AsyncThrowingStream<String, Error>.makeStream()
+    let store = TestStore(initialState: makeStateWithIOSRunningApp()) {
       DeviceLoggingFeature().body
     } withDependencies: {
       $0[SimulatorClient.self].requestDevices = {
         .init(bootedDevices: [], shutdownGroups: [])
       }
-      $0[SimulatorClient.self].startLogging = { _, predicate in
-        await recorder.set(predicate)
-        return AsyncThrowingStream { _ in }
+      $0[SimulatorClient.self].startLogging = { _, filter in
+        predicate.setValue(filter)
+        return stream
       }
       $0[SimulatorClient.self].stopLogging = {}
       $0[EmulatorClient.self].stopLogging = {}
     }
 
+    // When & Then
     await store.send(.view(.onAppear)) {
       $0.isViewVisible = true
       $0.isLogging = true
@@ -31,20 +36,26 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     await store.receive(\.local.reload)
     await store.receive(\.local.setDevices, [])
 
-    let predicate = await recorder.value
-    XCTAssertEqual(
-      predicate,
-      "subsystem == \"com.example.demo\" AND (messageType == debug OR messageType == info OR messageType == default OR messageType == error OR messageType == fault)"
-    )
+    continuation.yield("첫 로그")
+    await store.receive(\.local.logReceived, "첫 로그") {
+      $0.logLines = ["첫 로그"]
+    }
+    let expected = "subsystem == \"com.example.demo\" AND (messageType == debug OR messageType == info "
+      + "OR messageType == default OR messageType == error OR messageType == fault)"
+    #expect(predicate.value == expected)
 
     await store.send(.view(.onDisappear)) {
       $0.isViewVisible = false
       $0.isLogging = false
     }
+    await store.finish()
   }
 
-  func testConnectTappedReceivesLogs() async {
-    let store = TestStore(initialState: makeStateWithRunningApp()) {
+  @Test("시뮬레이터에 연결하면 수신 순서대로 로그를 표시하고 스트림 종료 시 수집을 멈춘다")
+  func connectingToSimulatorReceivesLogsInOrder() async {
+    // Given
+    let device = makeBootedSimulator()
+    let store = TestStore(initialState: makeStateWithIOSRunningApp()) {
       DeviceLoggingFeature().body
     } withDependencies: {
       $0[SimulatorClient.self].startLogging = { _, _ in
@@ -54,11 +65,11 @@ final class DeviceLoggingFeatureTests: XCTestCase {
           continuation.finish()
         }
       }
-      $0[SimulatorClient.self].stopLogging = {}
     }
 
-    await store.send(.view(.connectTapped(.sampleBooted))) {
-      $0.connectedDevice = .sampleBooted
+    // When & Then
+    await store.send(.view(.connectTapped(device))) {
+      $0.connectedDevice = device
       $0.isLogging = true
     }
 
@@ -75,8 +86,11 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     }
   }
 
-  func testConnectTappedShowsErrorLineWhenStreamFails() async {
-    let store = TestStore(initialState: makeStateWithRunningApp()) {
+  @Test("시뮬레이터 로그 수신에 실패하면 오류를 표시하고 수집을 멈춘다")
+  func failedSimulatorStreamShowsErrorAndStopsLogging() async {
+    // Given
+    let device = makeBootedSimulator()
+    let store = TestStore(initialState: makeStateWithIOSRunningApp()) {
       DeviceLoggingFeature().body
     } withDependencies: {
       $0[SimulatorClient.self].startLogging = { _, _ in
@@ -86,16 +100,17 @@ final class DeviceLoggingFeatureTests: XCTestCase {
           )
         }
       }
-      $0[SimulatorClient.self].stopLogging = {}
     }
 
-    await store.send(.view(.connectTapped(.sampleBooted))) {
-      $0.connectedDevice = .sampleBooted
+    // When & Then
+    await store.send(.view(.connectTapped(device))) {
+      $0.connectedDevice = device
       $0.isLogging = true
     }
 
-    await store.receive(\.local.logReceived, "[오류] 로그 스트림 실패: 명령이 비정상 종료되었습니다. 종료 코드: 1, predicate error") {
-      $0.logLines = ["[오류] 로그 스트림 실패: 명령이 비정상 종료되었습니다. 종료 코드: 1, predicate error"]
+    let expectedError = "[오류] 로그 스트림 실패: 명령이 비정상 종료되었습니다. 종료 코드: 1, predicate error"
+    await store.receive(\.local.logReceived, expectedError) {
+      $0.logLines = [expectedError]
     }
 
     await store.receive(\.local.loggingStopped) {
@@ -103,8 +118,11 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     }
   }
 
-  func testAndroidOnAppearStartsLogging() async {
-    let recorder = AndroidLoggingRecorder()
+  @Test("Android 로그 화면을 열면 실행 중인 기기와 패키지의 로그를 수집한다")
+  func openingAndroidLogsStartsLoggingForRunningApp() async {
+    // Given
+    let start = LockIsolated<(serial: String, packageName: String)?>(nil)
+    let (stream, continuation) = AsyncThrowingStream<String, Error>.makeStream()
     let store = TestStore(initialState: makeStateWithAndroidRunningApp()) {
       DeviceLoggingFeature().body
     } withDependencies: {
@@ -112,17 +130,12 @@ final class DeviceLoggingFeatureTests: XCTestCase {
         .init(bootedDevices: [], shutdownGroups: [])
       }
       $0[EmulatorClient.self].startLogging = { serial, packageName in
-        await recorder.recordStart(serial: serial, packageName: packageName)
-        return AsyncThrowingStream { continuation in
-          continuation.yield("Android 첫 로그")
-          continuation.finish()
-        }
-      }
-      $0[EmulatorClient.self].stopLogging = {
-        await recorder.recordStop()
+        start.setValue((serial, packageName))
+        return stream
       }
     }
 
+    // When & Then
     await store.send(.view(.onAppear)) {
       $0.isViewVisible = true
       $0.isLogging = true
@@ -130,6 +143,8 @@ final class DeviceLoggingFeatureTests: XCTestCase {
 
     await store.receive(\.local.reload)
     await store.receive(\.local.setDevices, [])
+    continuation.yield("Android 첫 로그")
+    continuation.finish()
     await store.receive(\.local.logReceived, "Android 첫 로그") {
       $0.logLines = ["Android 첫 로그"]
     }
@@ -137,12 +152,14 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.isLogging = false
     }
 
-    let start = await recorder.lastStart
-    XCTAssertEqual(start?.serial, "emulator-5554")
-    XCTAssertEqual(start?.packageName, "com.example.android")
+    #expect(start.value?.serial == "emulator-5554")
+    #expect(start.value?.packageName == "com.example.android")
   }
 
-  func testAndroidConnectTappedShowsErrorLineWhenStreamFails() async {
+  @Test("에뮬레이터 로그 수신에 실패하면 오류를 표시하고 수집을 멈춘다")
+  func failedEmulatorStreamShowsErrorAndStopsLogging() async {
+    // Given
+    let device = makeBootedSimulator()
     let store = TestStore(initialState: makeStateWithAndroidRunningApp()) {
       DeviceLoggingFeature().body
     } withDependencies: {
@@ -155,21 +172,25 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       }
     }
 
-    await store.send(.view(.connectTapped(.sampleBooted))) {
-      $0.connectedDevice = .sampleBooted
+    // When & Then
+    await store.send(.view(.connectTapped(device))) {
+      $0.connectedDevice = device
       $0.isLogging = true
     }
 
-    await store.receive(\.local.logReceived, "[오류] 로그 스트림 실패: 에뮬레이터 명령이 실패했습니다. 종료 코드: 1, pid를 찾을 수 없습니다") {
-      $0.logLines = ["[오류] 로그 스트림 실패: 에뮬레이터 명령이 실패했습니다. 종료 코드: 1, pid를 찾을 수 없습니다"]
+    let expectedError = "[오류] 로그 스트림 실패: 에뮬레이터 명령이 실패했습니다. 종료 코드: 1, pid를 찾을 수 없습니다"
+    await store.receive(\.local.logReceived, expectedError) {
+      $0.logLines = [expectedError]
     }
     await store.receive(\.local.loggingStopped) {
       $0.isLogging = false
     }
   }
 
-  func testAndroidOnDisappearStopsLogging() async {
-    let recorder = AndroidLoggingRecorder()
+  @Test("Android 로그 화면을 닫으면 로그 수집 중지를 한 번만 요청한다")
+  func leavingAndroidLogsStopsLogging() async {
+    // Given
+    let stopCount = LockIsolated(0)
     let store = TestStore(initialState: makeStateWithAndroidRunningApp()) {
       DeviceLoggingFeature().body
     } withDependencies: {
@@ -181,7 +202,7 @@ final class DeviceLoggingFeatureTests: XCTestCase {
         AsyncThrowingStream { _ in }
       }
       $0[EmulatorClient.self].stopLogging = {
-        await recorder.recordStop()
+        stopCount.withValue { $0 += 1 }
       }
     }
 
@@ -191,33 +212,39 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     }
     await store.receive(\.local.reload)
     await store.receive(\.local.setDevices, [])
+
+    // When & Then
     await store.send(.view(.onDisappear)) {
       $0.isViewVisible = false
       $0.isLogging = false
     }
 
     await store.finish()
-    let stopCount = await recorder.stopCount
-    XCTAssertEqual(stopCount, 1)
+    #expect(stopCount.value == 1)
   }
 
-  func testLogLinesKeepLatestFiveHundred() async {
+  @Test("로그가 500줄을 초과하면 가장 오래된 로그부터 제거한다")
+  func receivingLogsKeepsLatestFiveHundredLines() async {
+    // Given
     var state = DeviceLoggingFeature.State()
     state.logLines = (0..<500).map { "로그 \($0)" }
     let store = TestStore(initialState: state) {
       DeviceLoggingFeature().body
     }
 
+    // When & Then
     await store.send(.local(.logReceived("로그 500"))) {
       $0.logLines = (1...500).map { "로그 \($0)" }
     }
 
-    XCTAssertEqual(store.state.logLines.count, 500)
-    XCTAssertEqual(store.state.logLines.first, "로그 1")
-    XCTAssertEqual(store.state.logLines.last, "로그 500")
+    #expect(store.state.logLines.count == 500)
+    #expect(store.state.logLines.first == "로그 1")
+    #expect(store.state.logLines.last == "로그 500")
   }
 
-  func testSearchQueryChangedClearsMatchesWhenQueryIsEmpty() async {
+  @Test("검색어를 지우면 검색 결과와 선택을 초기화한다")
+  func clearingSearchQueryRemovesMatchesAndSelection() async {
+    // Given
     let clock = TestClock()
     var initialState = DeviceLoggingFeature.State()
     initialState.logLines = ["Network connected", "request started"]
@@ -231,6 +258,7 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.continuousClock = clock
     }
 
+    // When & Then
     await store.send(.view(.searchQueryChanged(""))) {
       $0.searchInput = ""
     }
@@ -242,7 +270,12 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     }
   }
 
-  func testSearchQueryChangedBuildsMatchesAndFocusesLastMatch() async {
+  @Test(
+    "검색어를 입력하면 대소문자를 구분하지 않고 마지막 일치 항목을 선택한다",
+    arguments: ["abc", "ABC", "aBc"]
+  )
+  func searchingIgnoresCaseAndSelectsLastMatch(query: String) async {
+    // Given
     let clock = TestClock()
     var initialState = DeviceLoggingFeature.State()
     initialState.logLines = ["abc-1", "other", "ABC-2", "abc-3"]
@@ -252,27 +285,26 @@ final class DeviceLoggingFeatureTests: XCTestCase {
       $0.continuousClock = clock
     }
 
-    await store.send(.view(.searchQueryChanged("abc"))) {
-      $0.searchInput = "abc"
+    // When & Then
+    await store.send(.view(.searchQueryChanged(query))) {
+      $0.searchInput = query
     }
     await clock.advance(by: .milliseconds(300))
-    await store.receive(\.local.applySearchQuery, "abc") {
-      $0.searchQuery = "abc"
+    await store.receive(\.local.applySearchQuery, query) {
+      $0.searchQuery = query
       $0.matchedLineIndices = [0, 2, 3]
       $0.currentMatchPointer = 2
     }
   }
 
-  func testSearchSubmittedMovesBottomUpAndWraps() async {
-    var initialState = DeviceLoggingFeature.State()
-    initialState.logLines = ["abc-1", "other", "abc-2", "abc-3"]
-    initialState.searchInput = "abc"
-    initialState.searchQuery = "abc"
-    initialState.matchedLineIndices = [0, 2, 3]
-    initialState.currentMatchPointer = 2
-    let store = TestStore(initialState: initialState) {
+  @Test("검색을 반복하면 위로 이동하고 첫 결과에서 마지막 결과로 돌아간다")
+  func submittingSearchMovesUpAndWrapsToLastMatch() async {
+    // Given
+    let store = TestStore(initialState: makeStateWithSearchMatches()) {
       DeviceLoggingFeature().body
     }
+
+    // When & Then
     await store.send(.view(.searchSubmitted)) {
       $0.currentMatchPointer = 1
       $0.searchNavigationTick = 1
@@ -287,16 +319,14 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     }
   }
 
-  func testSearchPreviousTappedMovesTopDownAndWraps() async {
-    var initialState = DeviceLoggingFeature.State()
-    initialState.logLines = ["abc-1", "other", "abc-2", "abc-3"]
-    initialState.searchInput = "abc"
-    initialState.searchQuery = "abc"
-    initialState.matchedLineIndices = [0, 2, 3]
-    initialState.currentMatchPointer = 2
-    let store = TestStore(initialState: initialState) {
+  @Test("이전 결과를 누르면 아래로 이동하고 마지막 결과에서 첫 결과로 돌아간다")
+  func selectingPreviousMatchMovesDownAndWrapsToFirstMatch() async {
+    // Given
+    let store = TestStore(initialState: makeStateWithSearchMatches()) {
       DeviceLoggingFeature().body
     }
+
+    // When & Then
     await store.send(.view(.searchPreviousTapped)) {
       $0.currentMatchPointer = 0
       $0.searchNavigationTick = 1
@@ -311,7 +341,9 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     }
   }
 
-  func testSearchSubmittedIncrementsNavigationTickWhenOnlyOneMatch() async {
+  @Test("검색 결과가 하나여도 검색을 반복하면 해당 위치로 다시 이동한다")
+  func submittingSearchWithSingleMatchRepeatsNavigation() async {
+    // Given
     var initialState = DeviceLoggingFeature.State()
     initialState.logLines = ["only", "other"]
     initialState.searchInput = "only"
@@ -321,40 +353,52 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     let store = TestStore(initialState: initialState) {
       DeviceLoggingFeature().body
     }
+
+    // When & Then
     await store.send(.view(.searchSubmitted)) {
       $0.currentMatchPointer = 0
       $0.searchNavigationTick = 1
     }
   }
 
-  func testClearTappedClearsAllLogsAndKeepsStreamingState() async {
+  @Test("로그를 지워도 수집 상태와 검색어를 유지한다")
+  func clearingLogsPreservesStreamingAndSearchQuery() async {
+    // Given
     var initialState = DeviceLoggingFeature.State()
     initialState.logLines = ["A", "B"]
+    initialState.searchInput = "A"
     initialState.searchQuery = "A"
+    initialState.matchedLineIndices = [0]
+    initialState.currentMatchPointer = 0
     initialState.isLogging = true
     initialState.isPaused = false
     let store = TestStore(initialState: initialState) {
       DeviceLoggingFeature().body
     }
 
+    // When & Then
     await store.send(.view(.clearTapped)) {
       $0.logLines = []
       $0.matchedLineIndices = []
       $0.currentMatchPointer = nil
     }
 
-    XCTAssertTrue(store.state.isLogging)
-    XCTAssertFalse(store.state.isPaused)
-    XCTAssertEqual(store.state.searchQuery, "A")
+    #expect(store.state.isLogging)
+    #expect(!store.state.isPaused)
+    #expect(store.state.searchQuery == "A")
   }
 
-  func testSearchMatchesReflectNewIncomingLogsWithActiveQuery() async {
+  @Test("검색 중 새 로그가 도착하면 일치하는 로그만 검색 결과에 추가한다")
+  func receivingLogsUpdatesActiveSearchMatches() async {
+    // Given
     var initialState = DeviceLoggingFeature.State()
     initialState.searchInput = "error"
     initialState.searchQuery = "error"
     let store = TestStore(initialState: initialState) {
       DeviceLoggingFeature().body
     }
+
+    // When & Then
     await store.send(.local(.logReceived("network started"))) {
       $0.logLines = ["network started"]
       $0.matchedLineIndices = []
@@ -367,7 +411,9 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     }
   }
 
-  func testSearchMatchSelectionSurvivesTrimByAdjustingLineIndex() async {
+  @Test("오래된 로그를 제거하면 줄 번호를 조정해 선택한 검색 결과를 유지한다")
+  func trimmingOldLogsPreservesSelectedMatch() async {
+    // Given
     var initialState = DeviceLoggingFeature.State()
     initialState.logLines = (0..<499).map { "로그 \($0)" } + ["target-log"]
     initialState.searchInput = "target"
@@ -377,19 +423,33 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     let store = TestStore(initialState: initialState) {
       DeviceLoggingFeature().body
     }
+
+    // When & Then
     await store.send(.local(.logReceived("새 로그"))) {
       $0.logLines.removeFirst()
       $0.logLines.append("새 로그")
       $0.matchedLineIndices = [498]
     }
 
-    XCTAssertEqual(store.state.logLines.count, 500)
-    XCTAssertEqual(store.state.logLines.last, "새 로그")
-    XCTAssertEqual(store.state.matchedLineIndices, [498])
-    XCTAssertEqual(store.state.currentMatchPointer, 0)
+    #expect(store.state.logLines.count == 500)
+    #expect(store.state.logLines.last == "새 로그")
+    #expect(store.state.matchedLineIndices == [498])
+    #expect(store.state.currentMatchPointer == 0)
+  }
+}
+
+private extension DeviceLoggingFeatureTests {
+  func makeStateWithSearchMatches() -> DeviceLoggingFeature.State {
+    var initialState = DeviceLoggingFeature.State()
+    initialState.logLines = ["abc-1", "other", "abc-2", "abc-3"]
+    initialState.searchInput = "abc"
+    initialState.searchQuery = "abc"
+    initialState.matchedLineIndices = [0, 2, 3]
+    initialState.currentMatchPointer = 2
+    return initialState
   }
 
-  private func makeStateWithRunningApp() -> DeviceLoggingFeature.State {
+  func makeStateWithIOSRunningApp() -> DeviceLoggingFeature.State {
     let state = DeviceLoggingFeature.State()
     state.$runningApp = Shared(
       value: .init(
@@ -403,7 +463,7 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     return state
   }
 
-  private func makeStateWithAndroidRunningApp() -> DeviceLoggingFeature.State {
+  func makeStateWithAndroidRunningApp() -> DeviceLoggingFeature.State {
     let state = DeviceLoggingFeature.State()
     state.$runningApp = Shared(
       value: .init(
@@ -416,32 +476,9 @@ final class DeviceLoggingFeatureTests: XCTestCase {
     )
     return state
   }
-}
 
-private actor PredicateRecorder {
-  private(set) var value: String?
-
-  func set(_ value: String?) {
-    self.value = value
-  }
-}
-
-private actor AndroidLoggingRecorder {
-  private(set) var lastStart: (serial: String, packageName: String)?
-  private(set) var stopCount = 0
-
-  func recordStart(serial: String, packageName: String) {
-    lastStart = (serial, packageName)
-  }
-
-  func recordStop() {
-    stopCount += 1
-  }
-}
-
-private extension SimulatorDevice {
-  static var sampleBooted: Self {
-    .init(
+  func makeBootedSimulator() -> SimulatorDevice {
+    SimulatorDevice(
       udid: "DEVICE-UDID",
       name: "iPhone 16",
       os: "18.2",

@@ -12,6 +12,7 @@ TheDriver는 iOS 시뮬레이터와 Android 에뮬레이터를 제어하는 Swif
 | 리듀서, 탭, 시트, 공유 상태 변경 | [TCA와 화면 흐름](docs/architecture.md#tca와-화면-흐름) |
 | 기기 제어, 파일 분석, 프로세스 실행 | [Client 구현](docs/architecture.md#client-구현) |
 | SwiftUI 화면, 공통 UI, 테마 변경 | [디자인 시스템](docs/design-system.md) |
+| 테스트 추가 및 변경 | [테스트 작성 가이드](docs/testing.md) |
 | 실행 환경, 설치 및 로그 사용법 변경 | [README](README.md), [기기 설정과 문제 해결](docs/device-setup.md) |
 
 ## 공통 규칙

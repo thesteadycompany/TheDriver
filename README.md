@@ -24,5 +24,6 @@ TheDriver는 iOS 시뮬레이터와 Android 에뮬레이터를 한곳에서 관�
 
 - [아키텍처](docs/architecture.md) — 패키지 의존성, TCA 화면 흐름, Client 구현
 - [디자인 시스템](docs/design-system.md) — BrianUI 테마와 컴포넌트 사용 예시
+- [테스트 작성 가이드](docs/testing.md) — Swift Testing, 시나리오 구성, TCA와 Client 테스트
 - [기여 가이드](CONTRIBUTING.md) — 테스트, 빌드, 커밋과 리뷰 절차
 - [에이전트 작업 지침](AGENTS.md) — 작업별 참고 문서와 저장소 공통 규칙

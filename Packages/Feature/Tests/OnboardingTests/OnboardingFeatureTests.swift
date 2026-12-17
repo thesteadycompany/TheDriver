@@ -1,17 +1,16 @@
 import DeveloperToolsClient
 import FeatureCore
-import XCTest
+import Testing
 
 @testable import Onboarding
 
+@Suite("온보딩")
 @MainActor
-final class OnboardingFeatureTests: XCTestCase {
-  func testOnAppearLoadsEnvironmentStatus() async {
-    let status = DeveloperToolsClient.EnvironmentStatus(
-      isXcodeInstalled: true,
-      isSimulatorAppAvailable: true,
-      isSimctlAvailable: true
-    )
+struct OnboardingFeatureTests {
+  @Test("온보딩이 나타나면 개발 환경을 검사하고 준비 완료를 알린다")
+  func appearingChecksEnvironmentAndReportsReadiness() async {
+    // Given
+    let status = makeReadyStatus()
 
     let store = TestStore(initialState: .init()) {
       OnboardingFeature().body
@@ -19,6 +18,7 @@ final class OnboardingFeatureTests: XCTestCase {
       $0[DeveloperToolsClient.self].checkEnvironment = { status }
     }
 
+    // When & Then
     await store.send(.view(.onAppear)) {
       $0.isChecking = true
     }
@@ -30,26 +30,16 @@ final class OnboardingFeatureTests: XCTestCase {
     await store.receive(\.delegate.environmentReadinessChanged, true)
   }
 
-  func testInstallTappedStreamsLogsAndRechecks() async {
-    let readyStatus = DeveloperToolsClient.EnvironmentStatus(
-      isXcodeInstalled: true,
-      isSimulatorAppAvailable: true,
-      isSimctlAvailable: true
-    )
-
-    var state = OnboardingFeature.State()
-    state.environmentStatus = .init(
-      isXcodeInstalled: true,
-      isSimulatorAppAvailable: false,
-      isSimctlAvailable: false
-    )
+  @Test("iOS 플랫폼을 설치하면 진행 로그를 표시하고 완료 후 개발 환경을 다시 검사한다")
+  func installingPlatformStreamsLogsAndRechecksEnvironment() async {
+    // Given
+    let readyStatus = makeReadyStatus()
+    let state = makeStateRequiringInstallation()
 
     let store = TestStore(initialState: state) {
       OnboardingFeature().body
     } withDependencies: {
-      $0[DeveloperToolsClient.self].checkEnvironment = {
-        readyStatus
-      }
+      $0[DeveloperToolsClient.self].checkEnvironment = { readyStatus }
       $0[DeveloperToolsClient.self].installIOSPlatform = {
         AsyncThrowingStream { continuation in
           continuation.yield("[stdout] downloading")
@@ -59,6 +49,7 @@ final class OnboardingFeatureTests: XCTestCase {
       }
     }
 
+    // When & Then
     await store.send(.view(.installTapped)) {
       $0.isInstalling = true
       $0.installErrorMessage = nil
@@ -90,13 +81,10 @@ final class OnboardingFeatureTests: XCTestCase {
     await store.receive(\.delegate.environmentReadinessChanged, true)
   }
 
-  func testInstallTappedFailureAddsErrorLog() async {
-    var state = OnboardingFeature.State()
-    state.environmentStatus = .init(
-      isXcodeInstalled: true,
-      isSimulatorAppAvailable: false,
-      isSimctlAvailable: false
-    )
+  @Test("설치에 실패하면 오류를 기록하고 개발 환경이 준비되지 않았음을 알린다")
+  func failedInstallationShowsErrorAndReportsUnreadyEnvironment() async {
+    // Given
+    let state = makeStateRequiringInstallation()
 
     let store = TestStore(initialState: state) {
       OnboardingFeature().body
@@ -110,6 +98,7 @@ final class OnboardingFeatureTests: XCTestCase {
       }
     }
 
+    // When & Then
     await store.send(.view(.installTapped)) {
       $0.isInstalling = true
       $0.installErrorMessage = nil
@@ -122,5 +111,25 @@ final class OnboardingFeatureTests: XCTestCase {
       $0.installLogs = ["[오류] 설치 명령이 실패했습니다. 종료 코드: 1, download failed"]
     }
     await store.receive(\.delegate.environmentReadinessChanged, false)
+  }
+}
+
+private extension OnboardingFeatureTests {
+  func makeReadyStatus() -> DeveloperToolsClient.EnvironmentStatus {
+    DeveloperToolsClient.EnvironmentStatus(
+      isXcodeInstalled: true,
+      isSimulatorAppAvailable: true,
+      isSimctlAvailable: true
+    )
+  }
+
+  func makeStateRequiringInstallation() -> OnboardingFeature.State {
+    var state = OnboardingFeature.State()
+    state.environmentStatus = .init(
+      isXcodeInstalled: true,
+      isSimulatorAppAvailable: false,
+      isSimctlAvailable: false
+    )
+    return state
   }
 }
