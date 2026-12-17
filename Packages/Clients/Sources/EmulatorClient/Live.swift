@@ -163,7 +163,7 @@ private func normalizeAVDNameLine(_ line: String) -> String {
 }
 
 private func canonicalAVDKey(_ avdName: String) -> String {
-  normalizeAVDNameLine(avdName)
+  parseRunningAVDName(avdName) ?? avdName
 }
 
 private func parsePrimaryPID(_ output: String) -> String? {

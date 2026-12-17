@@ -127,6 +127,25 @@ final class EmulatorClientTests: XCTestCase {
     XCTAssertTrue(result.isEmpty)
   }
 
+  func testFilterBootedDevicesIgnoresSeparateOKResponse() {
+    for separator in ["\r", "\n", "\r\n"] {
+      let device = EmulatorDevice(
+        serial: "emulator-5554",
+        name: "Pixel_4a\(separator)OK\r\n",
+        state: .booted
+      )
+
+      XCTAssertEqual(filterBootedDevices([device], with: ["Pixel_4a"]), [device])
+    }
+  }
+
+  func testRemoveBootedDuplicatesPreservesOKInDeviceName() {
+    let booted = EmulatorDevice(serial: "emulator-5554", name: "Pixel_4a\rOK", state: .booted)
+    let shutdown = EmulatorDevice(serial: "avd:Pixel_4aOK", name: "Pixel_4aOK", state: .shutdown)
+
+    XCTAssertEqual(removeBootedDuplicates(booted: [booted], shutdown: [shutdown]), [shutdown])
+  }
+
   func testFilterBootedDevicesRemovesUnknownModelStyleName() {
     let booted: [EmulatorDevice] = [
       .init(serial: "emulator-5554", name: "sdk_gphone64_arm64", avdName: "sdk_gphone64_arm64", state: .booted),
