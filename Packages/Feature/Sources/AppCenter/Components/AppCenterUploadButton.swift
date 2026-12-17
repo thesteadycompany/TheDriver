@@ -5,23 +5,23 @@ import SwiftUI
 struct AppCenterUploadButton: View {
   @Environment(\.theme) private var theme
   let action: () -> Void
-  let onDropAppURL: (URL) -> Void
+  let onDropAppURLs: ([URL]) -> Void
   
   @State private var isDropTargeted = false
   
   var body: some View {
     HStack {
       VStack(alignment: .leading, spacing: .zero) {
-        Text("파일을 업로드해 주세요")
+        Text("앱 보관함")
           .typography(theme.typography.label.large)
           .foregroundStyle(theme.color.foreground.primary)
         
-        Text("드래그 또는 + 버튼을 통해 업로드 해주세요.")
+        Text("파일을 드래그하거나 + 버튼으로 추가하세요.")
           .typography(theme.typography.body.large)
           .foregroundStyle(theme.color.foreground.secondary)
           .padding(.top, theme.spacing.small)
         
-        Text("지원하는 파일 (.app, .apk)")
+        Text("iOS .app · Android .apk")
           .typography(theme.typography.body.large)
           .foregroundStyle(theme.color.foreground.secondary)
           .padding(.top, theme.spacing.xSmall)
@@ -36,7 +36,7 @@ struct AppCenterUploadButton: View {
       .buttonStyle(.brian(.weak, shape: .circle))
       .buttonTone(.brand)
     }
-    .multilineTextAlignment(.center)
+    .multilineTextAlignment(.leading)
     .frame(maxWidth: .infinity)
     .padding(theme.spacing.xLarge)
     .background {
@@ -57,10 +57,8 @@ struct AppCenterUploadButton: View {
     .accessibilityIdentifier("appcenter.upload.dropzone")
     .accessibilityValue(isDropTargeted ? "targeted" : "idle")
     .dropDestination(for: URL.self) { items, _ in
-      guard let appURL = items.first(where: { ["app", "apk"].contains($0.pathExtension.lowercased()) }) else {
-        return false
-      }
-      onDropAppURL(appURL)
+      guard !items.isEmpty else { return false }
+      onDropAppURLs(items)
       return true
     } isTargeted: { isTargeted in
       isDropTargeted = isTargeted

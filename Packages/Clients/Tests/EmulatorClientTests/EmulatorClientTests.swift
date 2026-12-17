@@ -179,9 +179,19 @@ private extension EmulatorClientTests {
       arguments: ["-s", "emu-1", "install", "-r", "/tmp/app.apk"]
     ),
     .init(
-      command: .launchApp(serial: "emu-1", packageName: "com.example.app"),
+      command: .bootCompleted(serial: "emu-1"),
       executable: "adb",
-      arguments: ["-s", "emu-1", "shell", "monkey", "-p", "com.example.app", "1"]
+      arguments: ["-s", "emu-1", "shell", "getprop", "sys.boot_completed"]
+    ),
+    .init(
+      command: .resolveActivity(serial: "emu-1", packageName: "com.example.app"),
+      executable: "adb",
+      arguments: ["-s", "emu-1", "shell", "cmd", "package", "resolve-activity", "--brief", "com.example.app"]
+    ),
+    .init(
+      command: .launchApp(serial: "emu-1", component: "com.example.app/.Main"),
+      executable: "adb",
+      arguments: ["-s", "emu-1", "shell", "am", "start", "-W", "-n", "'com.example.app/.Main'"]
     ),
     .init(
       command: .bootDevice(avdName: "Pixel_8_API_34"),
@@ -204,4 +214,20 @@ private extension EmulatorClientTests {
       arguments: ["-s", "emulator-5554", "logcat", "--pid=12345", "-v", "threadtime"]
     ),
   ]
+}
+
+extension EmulatorClientTests {
+  @Test("런처 조회 결과에서 선택한 앱에 속한 액티비티만 반환한다", arguments: [
+    ("priority=0\ncom.example/.Main\n", "com.example/.Main" as String?),
+    ("org.other/.Main", nil),
+    ("No activity found", nil),
+    ("com.example/.Main;exit", nil),
+  ])
+  func resolvingActivityValidatesPackage(output: String, expected: String?) {
+    // When
+    let result = parseLauncherActivity(output, packageName: "com.example")
+
+    // Then
+    #expect(result == expected)
+  }
 }

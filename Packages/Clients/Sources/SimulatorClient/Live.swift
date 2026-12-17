@@ -37,15 +37,16 @@ extension SimulatorClient: DependencyKey {
     shutdownDevice: { udid in
       try Runner.shared.run(.shutdown(udid: udid))
     },
-    installApp: { udid, appPath in
+    prepareDevice: { udid in
       _ = try await Runner.shared.runAsync(.bootStatus(udid: udid))
+    },
+    installApp: { udid, appPath in
       _ = try await Runner.shared.runAsync(.install(udid: udid, appPath: appPath))
     },
     launchApp: { udid, bundleId, arguments, options in
       if options.console, (options.stdoutPath != nil || options.stderrPath != nil) {
         throw SimulatorError.invalidArguments(description: "--console cannot be combined with --stdout/--stderr")
       }
-      _ = try await Runner.shared.runAsync(.bootStatus(udid: udid))
       return try await Runner.shared.runAsync(
         .launch(udid: udid, bundleId: bundleId, arguments: arguments, options: options)
       )

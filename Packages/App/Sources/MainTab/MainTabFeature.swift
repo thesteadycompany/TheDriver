@@ -65,9 +65,17 @@ public struct MainTabFeature {
   }
   
   private func child(_ state: inout State, _ action: Action.Child) -> Effect<Action> {
-    return .none
+    switch action {
+    case .appCenter(.delegate(.showLogs)):
+      state.currentTab = .deviceLogging
+      return .none
+    case .appCenter(.delegate(.appLaunched)):
+      return .send(.child(.deviceLogging(.appLaunched)))
+    default:
+      return .none
+    }
   }
-  
+
   private func view(_ state: inout State, _ action: Action.View) -> Effect<Action> {
     switch action {
     case let .tabSelected(tab):

@@ -9,6 +9,7 @@ let package = Package(
   ],
   products: [
     .singleTargetLibrary("AppBundleClient"),
+    .singleTargetLibrary("AppLibraryClient"),
     .singleTargetLibrary("DeveloperToolsClient"),
     .singleTargetLibrary("EmulatorClient"),
     .singleTargetLibrary("SimulatorClient"),
@@ -19,6 +20,12 @@ let package = Package(
   targets: [
     .target(
       name: "AppBundleClient",
+      dependencies: [
+        .product(name: "ClientCore", package: "Platform")
+      ]
+    ),
+    .target(
+      name: "AppLibraryClient",
       dependencies: [
         .product(name: "ClientCore", package: "Platform")
       ]
@@ -45,6 +52,12 @@ let package = Package(
       name: "AppBundleClientTests",
       dependencies: [
         "AppBundleClient",
+      ]
+    ),
+    .testTarget(
+      name: "AppLibraryClientTests",
+      dependencies: [
+        "AppLibraryClient",
       ]
     ),
     .testTarget(

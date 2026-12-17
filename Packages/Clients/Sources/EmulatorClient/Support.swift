@@ -56,3 +56,10 @@ struct AVDListParser {
       .filter { $0.isEmpty == false }
   }
 }
+
+func parseLauncherActivity(_ output: String, packageName: String) -> String? {
+  guard let component = output.split(whereSeparator: \.isWhitespace).last,
+        component.hasPrefix(packageName + "/"),
+        component.wholeMatch(of: /[A-Za-z0-9_.]+\/[A-Za-z0-9_.$]+/) != nil else { return nil }
+  return String(component)
+}

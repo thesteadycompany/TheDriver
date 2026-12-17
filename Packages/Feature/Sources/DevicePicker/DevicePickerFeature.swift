@@ -7,14 +7,17 @@ public struct DevicePickerFeature {
   @ObservableState
   public struct State: Equatable {
     let appBundle: AppBundle
+    var selectedID: String?
     var current: SimulatorDevice?
     var devices: [SimulatorDevice] = []
     
     public init(
       appBundle: AppBundle,
+      selectedID: String? = nil,
       current: SimulatorDevice? = nil
     ) {
       self.appBundle = appBundle
+      self.selectedID = selectedID ?? current?.udid
       self.current = current
     }
   }
@@ -64,7 +67,8 @@ public struct DevicePickerFeature {
   ) -> Effect<Action> {
     switch action {
     case let .setDevices(devices):
-      state.devices = devices.bootedDevices + devices.shutdownGroups.flatMap(\.devices)
+      state.devices = devices.available
+      state.current = state.devices.first { $0.udid == state.selectedID }
       return .none
     }
   }
@@ -75,6 +79,7 @@ public struct DevicePickerFeature {
   ) -> Effect<Action> {
     switch action {
     case let .deviceTapped(device):
+      state.selectedID = device.udid
       state.current = device
       return .none
       

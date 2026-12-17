@@ -7,14 +7,17 @@ public struct AndroidDevicePickerFeature {
   @ObservableState
   public struct State: Equatable {
     let appBundle: AppBundle
+    var selectedID: String?
     var current: EmulatorDevice?
     var devices: [EmulatorDevice] = []
 
     public init(
       appBundle: AppBundle,
+      selectedID: String? = nil,
       current: EmulatorDevice? = nil
     ) {
       self.appBundle = appBundle
+      self.selectedID = selectedID ?? current?.avdName
       self.current = current
     }
   }
@@ -64,11 +67,8 @@ public struct AndroidDevicePickerFeature {
   ) -> Effect<Action> {
     switch action {
     case let .setDevices(devices):
-      state.devices = devices.bootedDevices
-      if let current = state.current,
-         state.devices.contains(current) == false {
-        state.current = nil
-      }
+      state.devices = devices.selectable
+      state.current = state.devices.first { $0.avdName == state.selectedID }
       return .none
     }
   }
@@ -79,6 +79,7 @@ public struct AndroidDevicePickerFeature {
   ) -> Effect<Action> {
     switch action {
     case let .deviceTapped(device):
+      state.selectedID = device.avdName
       state.current = device
       return .none
 
