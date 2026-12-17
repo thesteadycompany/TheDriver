@@ -1,14 +1,23 @@
-import Entities
 import DependenciesMacros
+import Entities
 
 @DependencyClient
 public struct SimulatorClient: Sendable {
   public var requestDevices: @Sendable () async throws -> Devices
   public var bootDevice: @Sendable (_ udid: String) throws -> Void
   public var shutdownDevice: @Sendable (_ udid: String) throws -> Void
+  public var prepareDevice: @Sendable (_ udid: String) async throws -> Void
   public var installApp: @Sendable (_ udid: String, _ appPath: String) async throws -> Void
-  public var launchApp: @Sendable (_ udid: String, _ bundleId: String, _ arguments: [String], _ options: LaunchOptions) async throws -> String
-  public var startLogging: @Sendable (_ udid: String, _ predicate: String?) async throws -> AsyncThrowingStream<String, Error>
+  public var launchApp: @Sendable (
+    _ udid: String,
+    _ bundleId: String,
+    _ arguments: [String],
+    _ options: LaunchOptions
+  ) async throws -> String
+  public var startLogging: @Sendable (
+    _ udid: String,
+    _ predicate: String?
+  ) async throws -> AsyncThrowingStream<String, Error>
   public var stopLogging: @Sendable () async -> Void
 }
 
@@ -16,7 +25,7 @@ extension SimulatorClient {
   public struct Devices: Equatable, Sendable {
     public let bootedDevices: [SimulatorDevice]
     public let shutdownGroups: [DeviceGroup]
-    
+
     public init(
       bootedDevices: [SimulatorDevice],
       shutdownGroups: [DeviceGroup]
@@ -48,5 +57,11 @@ extension SimulatorClient {
       self.stderrPath = stderrPath
       self.terminateRunningProcess = terminateRunningProcess
     }
+  }
+}
+
+extension SimulatorClient.Devices {
+  public var available: [SimulatorDevice] {
+    (bootedDevices + shutdownGroups.flatMap(\.devices)).filter(\.isAvailable)
   }
 }

@@ -28,8 +28,9 @@ TheDriver는 SwiftUI와 The Composable Architecture(TCA)를 사용한다.
 ### 유지할 동작
 
 - [AppFeature](../Packages/App/Sources/App/AppFeature.swift)는 온보딩의 `environmentReadinessChanged`를 받아 시트 표시 여부를 결정한다. [AppView](../Packages/App/Sources/App/AppView.swift)는 설정 중에도 메인 탭을 유지한다.
-- iOS와 Android 기기 선택 화면은 `delegate(.saveTapped(appBundle:device:))`로 선택 결과를 보낸다. 앱 센터가 해당 항목을 갱신하고 선택 화면을 닫는다.
-- 앱 센터는 실행 성공 후 [`@Shared(.runningApp)`](../Packages/Platform/Sources/FeatureCore/RunningApp+Shared.swift)을 갱신한다. 로그 화면에서 수집을 취소해도 이 선택은 유지한다.
+- iOS와 Android 기기 선택 화면은 `delegate(.saveTapped(appBundle:device:))`로 선택 결과를 보낸다. 앱 센터는 플랫폼과 앱 식별자별로 마지막 기기(iOS UDID 또는 Android AVD 이름)를 저장하고 선택 화면을 닫는다. 같은 앱의 여러 빌드는 선택을 공유한다.
+- 앱 센터는 처음 열릴 때 `AppLibraryClient`로 Application Support의 JSON을 복원한다. 파일 경로별 항목은 고유 UUID를 가지며 즐겨찾기와 최근 10회 성공 이력을 보존한다. 앱 센터 진입과 앱 활성화, 설치 직전에 원본을 확인한다. 기기 준비부터 실행까지 한 번에 한 항목만 처리한다.
+- 앱 센터는 실행 성공 후 [`@Shared(.runningApp)`](../Packages/Platform/Sources/FeatureCore/RunningApp+Shared.swift)을 갱신한다. `MainTabFeature`는 `delegate(.appLaunched)`를 받아 로그 화면의 이전 수집 상태를 초기화한다. 같은 앱을 다시 실행한 경우도 새 수집으로 구분한다. 현재 탭은 유지하고 `delegate(.showLogs)`를 받으면 로그 탭으로 이동한다. 로그 화면에서 수집을 취소해도 실행 대상은 유지한다.
 
 새 화면 흐름을 추가할 때는 부모가 받는 이벤트와 루트 화면을 어떻게 유지하는지 이 절에 기록한다.
 

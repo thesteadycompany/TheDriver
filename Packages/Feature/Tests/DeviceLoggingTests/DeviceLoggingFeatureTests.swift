@@ -487,3 +487,25 @@ private extension DeviceLoggingFeatureTests {
     )
   }
 }
+
+extension DeviceLoggingFeatureTests {
+  @Test("동일 앱의 다른 빌드를 실행해도 이전 로그와 수집 취소 상태를 초기화한다")
+  func newLaunchResetsPausedSession() async {
+    // Given
+    var initial = makeStateWithIOSRunningApp()
+    initial.isPaused = true
+    initial.logLines = ["이전 실행"]
+    initial.searchInput = "검색"
+    let store = TestStore(initialState: initial) {
+      DeviceLoggingFeature().body
+    }
+
+    // When & Then
+    await store.send(.appLaunched) {
+      $0.isPaused = false
+      $0.logLines = []
+      $0.searchInput = ""
+    }
+    #expect(store.state.runningApp == initial.runningApp)
+  }
+}

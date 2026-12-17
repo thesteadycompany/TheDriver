@@ -4,7 +4,7 @@ public struct Toast: Sendable {
   public let style: ToastStyle
   public let delay: ToastDelay
   public let message: String
-  
+
   public init(
     style: ToastStyle,
     delay: ToastDelay,
@@ -24,7 +24,7 @@ extension Toast {
       message: message
     )
   }
-  
+
   public static func success(_ message: String) -> Self {
     return .init(
       style: .success,
@@ -32,7 +32,7 @@ extension Toast {
       message: message
     )
   }
-  
+
   public static func failure(_ message: String) -> Self {
     return .init(
       style: .failure,
@@ -40,7 +40,7 @@ extension Toast {
       message: message
     )
   }
-  
+
   public static func warning(_ message: String) -> Self {
     return .init(
       style: .warning,

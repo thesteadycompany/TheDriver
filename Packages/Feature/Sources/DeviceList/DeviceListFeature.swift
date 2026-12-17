@@ -1,6 +1,6 @@
+import EmulatorClient
 import FeatureCore
 import Foundation
-import EmulatorClient
 import SimulatorClient
 
 @Reducer
@@ -12,30 +12,38 @@ public struct DeviceListFeature {
     var iOSShutdownGroups: [DeviceGroup] = []
     var androidBootedDevices: [EmulatorDevice] = []
     var androidShutdownDevices: [EmulatorDevice] = []
-    
+
     public init() {}
 
     var filteredIOSBootedDevices: [SimulatorDevice] {
-      guard selectedFilter.showsIOS else { return [] }
+      guard selectedFilter.showsIOS else {
+        return []
+      }
       return iOSBootedDevices
     }
 
     var filteredIOSShutdownGroups: [DeviceGroup] {
-      guard selectedFilter.showsIOS else { return [] }
+      guard selectedFilter.showsIOS else {
+        return []
+      }
       return iOSShutdownGroups
     }
 
     var filteredAndroidBootedDevices: [EmulatorDevice] {
-      guard selectedFilter.showsAndroid else { return [] }
+      guard selectedFilter.showsAndroid else {
+        return []
+      }
       return androidBootedDevices
     }
 
     var filteredAndroidShutdownDevices: [EmulatorDevice] {
-      guard selectedFilter.showsAndroid else { return [] }
+      guard selectedFilter.showsAndroid else {
+        return []
+      }
       return androidShutdownDevices
     }
   }
-  
+
   public enum DeviceFilter: String, CaseIterable, Equatable, Sendable, Identifiable {
     case all
     case ios
@@ -45,9 +53,12 @@ public struct DeviceListFeature {
 
     var title: String {
       switch self {
-      case .all: return "전체"
-      case .ios: return "iOS"
-      case .android: return "Android"
+      case .all:
+        return "전체"
+      case .ios:
+        return "iOS"
+      case .android:
+        return "Android"
       }
     }
 
@@ -64,14 +75,14 @@ public struct DeviceListFeature {
   public enum Action: ViewAction {
     case local(Local)
     case view(View)
-    
+
     @CasePathable
     public enum Local {
       case reload
       case setIOSDevices(SimulatorClient.Devices)
       case setAndroidDevices(EmulatorClient.Devices)
     }
-    
+
     @CasePathable
     public enum View {
       case filterTapped(DeviceFilter)
@@ -80,9 +91,9 @@ public struct DeviceListFeature {
       case onAppear
     }
   }
-  
+
   public init() {}
-  
+
   public var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
@@ -93,12 +104,12 @@ public struct DeviceListFeature {
       }
     }
   }
-  
+
   private func local(_ state: inout State, _ action: Action.Local) -> Effect<Action> {
     switch action {
     case .reload:
       return .merge(reloadIOSDevices(), reloadAndroidDevices())
-      
+
     case let .setIOSDevices(devices):
       state.iOSBootedDevices = devices.bootedDevices
       state.iOSShutdownGroups = devices.shutdownGroups
@@ -110,7 +121,7 @@ public struct DeviceListFeature {
       return .none
     }
   }
-  
+
   private func view(_ state: inout State, _ action: Action.View) -> Effect<Action> {
     switch action {
     case let .filterTapped(filter):
@@ -125,7 +136,7 @@ public struct DeviceListFeature {
           try client.shutdownDevice(udid: device.udid)
           await send(.local(.reload))
         }
-        
+
       case .shutdown:
         return .runWithToast { send in
           try client.bootDevice(udid: device.udid)
@@ -148,7 +159,7 @@ public struct DeviceListFeature {
           await send(.local(.reload))
         }
       }
-      
+
     case .onAppear:
       return .send(.local(.reload))
     }

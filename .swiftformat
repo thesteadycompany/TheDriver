@@ -1,0 +1,34 @@
+--min-version 0.64.7
+--swift-version 6.2
+--exclude .build,.swiftpm,**/.build,**/.swiftpm,**/xcuserdata
+
+# 식별자, 접근 제어, self와 return은 유지하고 서식 관련 규칙만 적용한다.
+--rules indent,linebreaks,linebreakAtEndOfFile,trailingSpace,consecutiveSpaces,consecutiveBlankLines
+--enable blankLineAfterImports,blankLineAfterSwitchCase,blankLinesAtEndOfScope,blankLinesAtStartOfScope
+--enable blankLinesBetweenScopes,braces,elseOnSameLine,emptyBraces,sortImports
+--enable spaceAroundBraces,spaceAroundBrackets,spaceAroundGenerics,spaceAroundOperators,spaceAroundParens
+--enable spaceInsideBraces,spaceInsideBrackets,spaceInsideGenerics,spaceInsideParens
+--enable wrap,wrapArguments,wrapAttributes,wrapCaseBodies,wrapClosureBodies
+--enable wrapGuardStatementBodies,wrapIfStatementBodies,wrapMultilineStatementBraces
+
+--indent 2
+--indent-case false
+--ifdef no-indent
+--linebreaks lf
+--no-space-operators ...,..<
+--import-grouping testable-last,alpha
+
+# 타입과 함수 매크로는 선언 위에, 프로퍼티 래퍼는 선언과 같은 줄에 둔다.
+--type-attributes prev-line
+--func-attributes prev-line
+--stored-var-attributes same-line
+--blank-line-after-switch-case multiline-only
+--wrap-closure-bodies Button,onAppear,onDisappear,run,Task,TestStore,send,receive
+
+--max-width 120
+--wrap-arguments before-first
+--wrap-parameters before-first
+--wrap-collections before-first
+--wrap-conditions before-first
+--allow-partial-wrapping false
+--closing-paren balanced

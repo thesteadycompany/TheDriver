@@ -5,11 +5,11 @@ import SwiftUI
 public struct DevicePickerView: View {
   @Environment(\.theme) private var theme
   public let store: StoreOf<DevicePickerFeature>
-  
+
   public init(store: StoreOf<DevicePickerFeature>) {
     self.store = store
   }
-  
+
   public var body: some View {
     VStack {
       DevicePickerHeaderView(
@@ -19,7 +19,7 @@ public struct DevicePickerView: View {
         send(.saveTapped)
       }
       .padding(.horizontal, theme.spacing.xLarge)
-      
+
       ScrollView {
         ForEach(store.devices) { device in
           DevicePickerCell(

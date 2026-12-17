@@ -6,7 +6,7 @@ public struct RunningApp: Equatable, Sendable {
   public let processName: String
   public let displayName: String
   public let deviceId: String
-  
+
   public init(
     platform: AppPlatform,
     bundleId: String,

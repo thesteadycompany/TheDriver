@@ -9,7 +9,7 @@ struct BootedDeviceView: View {
   private var columns: [GridItem] {
     Array(repeating: GridItem(.flexible(), spacing: theme.spacing.large), count: 3)
   }
-  
+
   var body: some View {
     VStack(spacing: .zero) {
       if devices.isEmpty {
@@ -17,7 +17,7 @@ struct BootedDeviceView: View {
       } else {
         header
           .padding(.bottom, theme.spacing.medium)
-        
+
         LazyVGrid(columns: columns, spacing: theme.spacing.large) {
           ForEach(devices) { device in
             DeviceCell(device: device) {
@@ -34,7 +34,7 @@ struct BootedDeviceView: View {
       Text("실행 중인 기기")
         .typography(theme.typography.title.medium)
         .foregroundStyle(theme.color.foreground.primary)
-      
+
       BrianBadge(title: "\(devices.count)")
         .badgeTone(.brand)
 
@@ -52,11 +52,11 @@ struct BootedDeviceView: View {
           Circle()
             .fill(theme.color.background.brand.weak.normal)
         }
-      
+
       Text("실행 중인 기기가 없습니다")
         .typography(theme.typography.label.large)
         .foregroundStyle(theme.color.foreground.primary)
-      
+
       Text("기기를 실행하면 여기에 표시됩니다")
         .typography(theme.typography.body.large)
         .foregroundStyle(theme.color.foreground.secondary)

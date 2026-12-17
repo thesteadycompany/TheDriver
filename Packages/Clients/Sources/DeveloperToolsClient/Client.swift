@@ -9,11 +9,13 @@ public struct DeveloperToolsClient: Sendable {
       isSimctlAvailable: false
     )
   }
+
   public var installIOSPlatform: @Sendable () async throws -> AsyncThrowingStream<String, Error> = {
     .init { continuation in
       continuation.finish()
     }
   }
+
   public var cancelInstall: @Sendable () async -> Void = {}
   public var openXcodeInstallPage: @Sendable () async throws -> Void = {}
 }

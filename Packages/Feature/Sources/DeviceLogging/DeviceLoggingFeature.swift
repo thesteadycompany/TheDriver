@@ -1,5 +1,5 @@
-import Entities
 import EmulatorClient
+import Entities
 import FeatureCore
 import Foundation
 import SimulatorClient
@@ -30,15 +30,16 @@ public struct DeviceLoggingFeature {
       }
       return matchedLineIndices[currentMatchPointer]
     }
-    
+
     public init() {}
   }
-  
+
   @CasePathable
   public enum Action: ViewAction {
+    case appLaunched
     case local(Local)
     case view(View)
-    
+
     @CasePathable
     public enum Local {
       case applySearchQuery(String)
@@ -48,7 +49,7 @@ public struct DeviceLoggingFeature {
       case reload
       case setDevices([SimulatorDevice])
     }
-    
+
     @CasePathable
     public enum View {
       case clearTapped
@@ -61,47 +62,40 @@ public struct DeviceLoggingFeature {
       case searchSubmitted
     }
   }
-  
+
   private enum CancelID {
     case logging
     case searchDebounce
   }
-  
+
   public init() {}
-  
+
   public var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
-      case let .local(action):
-        return local(&state, action)
-      case let .view(action):
-        return view(&state, action)
-      }
-    }
-    .onChange(of: \.runningApp) { oldValue, newValue in
-      Reduce { state, _ in
-        guard oldValue != newValue else { return .none }
+      case .appLaunched:
         state.isPaused = false
+        state.isLogging = false
         state.logLines = []
         state.searchInput = ""
         state.searchQuery = ""
         state.matchedLineIndices = []
         state.currentMatchPointer = nil
         state.searchNavigationTick = 0
-        guard newValue != nil else {
-          state.isLogging = false
-          return stopLoggingEffect()
+        let cancelSearch = Effect<Action>.cancel(id: CancelID.searchDebounce)
+        guard state.isViewVisible else {
+          return cancelSearch
         }
-        guard state.isViewVisible else { return .none }
-        state.isLogging = false
-        return .merge(
-          stopLoggingEffect(),
-          startLoggingEffect(&state)
-        )
+        return .concatenate(cancelSearch, stopLoggingEffect(), startLoggingEffect(&state))
+
+      case let .local(action):
+        return local(&state, action)
+      case let .view(action):
+        return view(&state, action)
       }
     }
   }
-  
+
   private func local(_ state: inout State, _ action: Action.Local) -> Effect<Action> {
     switch action {
     case let .applySearchQuery(query):
@@ -113,7 +107,7 @@ public struct DeviceLoggingFeature {
       state.connectedDevice = nil
       state.isLogging = false
       return stopLoggingEffect()
-      
+
     case let .logReceived(log):
       state.logLines.append(log)
       let removedLeadingLineCount = max(state.logLines.count - 500, 0)
@@ -126,11 +120,11 @@ public struct DeviceLoggingFeature {
         removedLeadingLineCount: removedLeadingLineCount
       )
       return .none
-      
+
     case .loggingStopped:
       state.isLogging = false
       return .none
-      
+
     case .reload:
       @Dependency(SimulatorClient.self) var client
       return .runWithToast { send in
@@ -139,41 +133,41 @@ public struct DeviceLoggingFeature {
           .bootedDevices
         await send(.local(.setDevices(devices)))
       }
-      
+
     case let .setDevices(devices):
       state.devices = devices
       return .none
     }
   }
-  
+
   private func view(_ state: inout State, _ action: Action.View) -> Effect<Action> {
     switch action {
     case .clearTapped:
       state.logLines = []
       recomputeSearchMatches(&state, preserveCurrentSelection: false)
       return .none
-      
+
     case let .connectTapped(device):
       state.connectedDevice = device
       return startLoggingEffect(&state)
-      
+
     case .onAppear:
       state.isViewVisible = true
       return .merge(
         .send(.local(.reload)),
         startLoggingEffect(&state)
       )
-      
+
     case .onDisappear:
       state.isViewVisible = false
       state.isLogging = false
       return stopLoggingEffect()
-      
+
     case .cancelTapped:
       state.isPaused = true
       state.isLogging = false
       return stopLoggingEffect()
-      
+
     case let .searchQueryChanged(query):
       @Dependency(\.continuousClock) var clock
       state.searchInput = query
@@ -196,7 +190,9 @@ public struct DeviceLoggingFeature {
   }
 
   private func commitSearchInputIfNeeded(_ state: inout State) {
-    guard state.searchInput != state.searchQuery else { return }
+    guard state.searchInput != state.searchQuery else {
+      return
+    }
     state.searchQuery = state.searchInput
     recomputeSearchMatches(&state, preserveCurrentSelection: false)
   }
@@ -213,8 +209,12 @@ public struct DeviceLoggingFeature {
     }
 
     let previousSelectedLineIndex: Int? = {
-      guard preserveCurrentSelection else { return nil }
-      guard let currentMatchedLineIndex = state.currentMatchedLineIndex else { return nil }
+      guard preserveCurrentSelection else {
+        return nil
+      }
+      guard let currentMatchedLineIndex = state.currentMatchedLineIndex else {
+        return nil
+      }
       let adjustedLineIndex = currentMatchedLineIndex - removedLeadingLineCount
       return adjustedLineIndex >= 0 ? adjustedLineIndex : nil
     }()
@@ -241,30 +241,34 @@ public struct DeviceLoggingFeature {
 
   private func advanceSearchPointerBottomUp(_ state: inout State) {
     state.searchNavigationTick += 1
-    guard state.matchedLineIndices.isEmpty == false else { return }
+    guard state.matchedLineIndices.isEmpty == false else {
+      return
+    }
     guard let currentMatchPointer = state.currentMatchPointer else {
       state.currentMatchPointer = state.matchedLineIndices.count - 1
       return
     }
     state.currentMatchPointer =
       currentMatchPointer > 0
-      ? currentMatchPointer - 1
-      : state.matchedLineIndices.count - 1
+        ? currentMatchPointer - 1
+        : state.matchedLineIndices.count - 1
   }
 
   private func moveSearchPointerTopDown(_ state: inout State) {
     state.searchNavigationTick += 1
-    guard state.matchedLineIndices.isEmpty == false else { return }
+    guard state.matchedLineIndices.isEmpty == false else {
+      return
+    }
     guard let currentMatchPointer = state.currentMatchPointer else {
       state.currentMatchPointer = 0
       return
     }
     state.currentMatchPointer =
       currentMatchPointer < state.matchedLineIndices.count - 1
-      ? currentMatchPointer + 1
-      : 0
+        ? currentMatchPointer + 1
+        : 0
   }
-  
+
   private func startLoggingEffect(_ state: inout State) -> Effect<Action> {
     guard
       let runningApp = state.runningApp,
@@ -284,6 +288,7 @@ public struct DeviceLoggingFeature {
             udid: runningApp.deviceId,
             predicate: predicate
           )
+
         case .android:
           @Dependency(EmulatorClient.self) var emulatorClient
           stream = try await emulatorClient.startLogging(
@@ -302,7 +307,7 @@ public struct DeviceLoggingFeature {
     }
     .cancellable(id: CancelID.logging, cancelInFlight: true)
   }
-  
+
   private func stopLoggingEffect() -> Effect<Action> {
     @Dependency(SimulatorClient.self) var simulatorClient
     @Dependency(EmulatorClient.self) var emulatorClient
@@ -314,18 +319,18 @@ public struct DeviceLoggingFeature {
       }
     )
   }
-  
+
   private func makeLogPredicate(runningApp: RunningApp) -> String {
     let bundleID = escapeLogPredicateValue(runningApp.bundleId)
     return "subsystem == \"\(bundleID)\" AND (messageType == debug OR messageType == info OR messageType == default OR messageType == error OR messageType == fault)"
   }
-  
+
   private func escapeLogPredicateValue(_ value: String) -> String {
     value
       .replacingOccurrences(of: "\\", with: "\\\\")
       .replacingOccurrences(of: "\"", with: "\\\"")
   }
-  
+
   private static func errorDescription(_ error: any Error) -> String {
     if let simulatorError = error as? SimulatorError {
       switch simulatorError {
@@ -337,6 +342,7 @@ public struct DeviceLoggingFeature {
           return "명령이 비정상 종료되었습니다. 종료 코드: \(code)"
         }
         return "명령이 비정상 종료되었습니다. 종료 코드: \(code), \(trimmedDescription)"
+
       case let .invalidArguments(description):
         return "잘못된 로그 인자: \(description)"
       }

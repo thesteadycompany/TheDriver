@@ -120,7 +120,9 @@ private final actor PlatformInstaller {
 
       outPipe.fileHandleForReading.readabilityHandler = { handle in
         let data = handle.availableData
-        if data.isEmpty { return }
+        if data.isEmpty {
+          return
+        }
         let chunk = String(data: data, encoding: .utf8) ?? ""
         chunk.split(separator: "\n", omittingEmptySubsequences: true)
           .forEach { continuation.yield("[stdout] \($0)") }
@@ -128,7 +130,9 @@ private final actor PlatformInstaller {
 
       errPipe.fileHandleForReading.readabilityHandler = { handle in
         let data = handle.availableData
-        if data.isEmpty { return }
+        if data.isEmpty {
+          return
+        }
         let chunk = String(data: data, encoding: .utf8) ?? ""
         stdError.append(chunk)
         chunk.split(separator: "\n", omittingEmptySubsequences: true)

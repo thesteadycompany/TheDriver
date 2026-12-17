@@ -5,8 +5,8 @@ TheDriver의 단위 테스트는 Swift Testing으로 작성한다. 테스트 하
 ## 이름과 설명
 
 - 파일과 타입 이름은 대상 이름에 `Tests`를 붙인다. 테스트 모음은 `struct`로 선언하고 `@Suite("앱 센터")`처럼 대상의 한글 이름을 지정한다.
-- 함수 이름은 `test` 접두사 없이 영어 `lowerCamelCase`로 작성한다. 행동과 기대 결과가 드러나도록 `selectingFileReplacesExistingApp()`처럼 짓는다.
-- 모든 `@Test`의 첫 번째 인자에 한글 설명을 적는다. 테스트 목록만 읽어도 동작을 알 수 있도록 “새 파일을 열면 기존 앱을 새 앱으로 교체한다”처럼 조건과 결과를 함께 쓴다.
+- 함수 이름은 `test` 접두사 없이 영어 `lowerCamelCase`로 작성한다. 행동과 기대 결과가 드러나도록 `importingMultipleBuildsPreservesOtherEntries()`처럼 짓는다.
+- 모든 `@Test`의 첫 번째 인자에 한글 설명을 적는다. 테스트 목록만 읽어도 동작을 알 수 있도록 “여러 빌드를 등록하면 기존 항목을 유지한다”처럼 조건과 결과를 함께 쓴다.
 - 테스트가 많아져 동작별 구분이 필요하면 관련 테스트를 중첩 `@Suite`로 묶는다.
 
 ## Given / When / Then

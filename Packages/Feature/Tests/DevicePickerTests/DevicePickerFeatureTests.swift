@@ -32,7 +32,32 @@ struct DevicePickerFeatureTests {
 
     // When & Then
     await store.send(.view(.deviceTapped(device))) {
+      $0.selectedID = device.udid
       $0.current = device
     }
+  }
+}
+
+extension DevicePickerFeatureTests {
+  @Test("사용할 수 없는 시뮬레이터는 복원하거나 선택하지 않는다")
+  func filteringUnavailableDevicesClearsSelection() async {
+    // Given
+    let bundle = AppBundle(
+      id: "demo",
+      platform: .ios,
+      name: "앱",
+      executableName: "Demo",
+      url: URL(fileURLWithPath: "/tmp/Demo.app")
+    )
+    let unavailable = SimulatorDevice(udid: "A", name: "iPhone", os: "18", state: .shutdown, isAvailable: false)
+    let store = TestStore(initialState: DevicePickerFeature.State(appBundle: bundle, current: unavailable)) {
+      DevicePickerFeature().body
+    }
+
+    // When & Then
+    await store.send(.local(.setDevices(.init(bootedDevices: [], shutdownGroups: [.init(device: unavailable)])))) {
+      $0.current = nil
+    }
+    #expect(store.state.devices.isEmpty)
   }
 }

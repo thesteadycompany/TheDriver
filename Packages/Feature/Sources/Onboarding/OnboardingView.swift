@@ -50,7 +50,8 @@ public struct OnboardingView: View {
       if let status = store.environmentStatus {
         Text(status.detailMessage)
           .typography(theme.typography.body.small)
-          .foregroundStyle(status.isReady ? theme.color.foreground.positive.normal : theme.color.foreground.warning.strong)
+          .foregroundStyle(status.isReady ? theme.color.foreground.positive.normal : theme.color.foreground.warning
+            .strong)
       }
 
       if let message = store.installErrorMessage {
@@ -64,7 +65,9 @@ public struct OnboardingView: View {
 
   private var actionSection: some View {
     HStack(spacing: theme.spacing.medium) {
-      Button(action: { send(.installTapped) }) {
+      Button(action: {
+        send(.installTapped)
+      }) {
         Text(store.isInstalling ? "설치 중..." : installButtonTitle)
       }
       .buttonStyle(.brian(.solid))
@@ -72,14 +75,18 @@ public struct OnboardingView: View {
       .buttonSize(.small)
       .disabled(store.isInstalling || store.isChecking)
 
-      Button(action: { send(.recheckTapped) }) {
+      Button(action: {
+        send(.recheckTapped)
+      }) {
         Text("다시 확인")
       }
       .buttonStyle(.brian(.weak))
       .buttonSize(.small)
       .disabled(store.isInstalling)
 
-      Button(action: { send(.clearLogsTapped) }) {
+      Button(action: {
+        send(.clearLogsTapped)
+      }) {
         Label("로그 지우기", systemImage: "trash")
       }
       .buttonStyle(.brian(.weak))

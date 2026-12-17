@@ -5,7 +5,7 @@ extension SimulatorClient {
   struct DevicesResponse: Decodable {
     let devices: [String: [DeviceResponse]]
   }
-  
+
   struct DeviceResponse: Decodable {
     let udid: String
     let name: String
@@ -30,7 +30,9 @@ extension SimulatorClient.DevicesResponse {
 
 extension SimulatorClient.DeviceResponse {
   func toEntity(with os: String) -> SimulatorDevice? {
-    guard let state = DeviceState(rawValue: state) else { return nil }
+    guard let state = DeviceState(rawValue: state) else {
+      return nil
+    }
     return .init(
       udid: udid,
       name: name,

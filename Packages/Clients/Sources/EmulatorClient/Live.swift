@@ -50,15 +50,31 @@ extension EmulatorClient: DependencyKey {
         .shutdownDevice(serial: serial)
       )
     },
+    isBootCompleted: { serial in
+      let output = try await EmulatorRunner.shared.runAsync(.bootCompleted(serial: serial))
+      return output.trimmingCharacters(in: .whitespacesAndNewlines) == "1"
+    },
     installAPK: { serial, apkPath in
       _ = try await EmulatorRunner.shared.runAsync(
         .installAPK(serial: serial, apkPath: apkPath)
       )
     },
     launchApp: { serial, packageName in
-      _ = try await EmulatorRunner.shared.runAsync(
-        .launchApp(serial: serial, packageName: packageName)
+      guard packageName.wholeMatch(of: /[A-Za-z][A-Za-z0-9_.]*/) != nil else {
+        throw EmulatorError.nonZeroExit(code: 1, description: "유효한 앱 패키지 이름이 필요합니다.")
+      }
+      let activity = try await EmulatorRunner.shared.runAsync(
+        .resolveActivity(serial: serial, packageName: packageName)
       )
+      guard let component = parseLauncherActivity(activity, packageName: packageName) else {
+        throw EmulatorError.nonZeroExit(code: 1, description: "앱의 시작 화면을 찾을 수 없습니다.")
+      }
+      let result = try await EmulatorRunner.shared.runAsync(
+        .launchApp(serial: serial, component: component)
+      )
+      guard result.contains("Status: ok") else {
+        throw EmulatorError.nonZeroExit(code: 1, description: "앱이 시작되지 않았습니다. \(result)")
+      }
     },
     startLogging: { serial, packageName in
       _ = try EmulatorRunner.shared.run(.startADBServer)
@@ -86,13 +102,19 @@ private func resolveAVDNamesIfNeeded(
   for devices: [EmulatorDevice]
 ) -> [EmulatorDevice] {
   devices.map { device in
-    guard device.state.isBooted else { return device }
-    guard device.serial.hasPrefix("emulator-") else { return device }
+    guard device.state.isBooted else {
+      return device
+    }
+    guard device.serial.hasPrefix("emulator-") else {
+      return device
+    }
     let output = try? EmulatorRunner.shared.run(.runningAVDName(serial: device.serial))
     guard
       let output,
       let avdName = parseRunningAVDName(output)
-    else { return device }
+    else {
+      return device
+    }
     return .init(
       serial: device.serial,
       name: avdName,
@@ -128,7 +150,9 @@ func filterBootedDevices(
   with avdNames: [String]
 ) -> [EmulatorDevice] {
   let canonicalAVDNames = Set(avdNames.map(canonicalAVDKey))
-  guard canonicalAVDNames.isEmpty == false else { return devices }
+  guard canonicalAVDNames.isEmpty == false else {
+    return devices
+  }
   return devices.filter { device in
     canonicalAVDNames.contains(canonicalAVDKey(device.avdName))
   }
@@ -153,8 +177,12 @@ private func normalizeAVDNameLine(_ line: String) -> String {
     }
   )
   let trimmed = withoutControlCharacters.trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
-  guard trimmed.isEmpty == false else { return "" }
-  if trimmed == "OK" { return "" }
+  guard trimmed.isEmpty == false else {
+    return ""
+  }
+  if trimmed == "OK" {
+    return ""
+  }
   if trimmed.hasSuffix(" OK") {
     return String(trimmed.dropLast(3))
       .trimmingCharacters(in: CharacterSet.whitespacesAndNewlines)
@@ -204,7 +232,10 @@ struct EmulatorRunner: Sendable {
       if stdError.localizedCaseInsensitiveContains("No such file or directory") {
         throw EmulatorError.notFound(path: command.executableName)
       }
-      throw EmulatorError.nonZeroExit(code: process.terminationStatus, description: stdError)
+      throw EmulatorError.nonZeroExit(
+        code: process.terminationStatus,
+        description: stdError.isEmpty ? stdOut : stdError
+      )
     }
 
     return stdOut
@@ -234,7 +265,10 @@ struct EmulatorRunner: Sendable {
             return
           }
           continuation.resume(
-            throwing: EmulatorError.nonZeroExit(code: process.terminationStatus, description: stdError)
+            throwing: EmulatorError.nonZeroExit(
+              code: process.terminationStatus,
+              description: stdError.isEmpty ? stdOut : stdError
+            )
           )
         } else {
           continuation.resume(returning: stdOut)
@@ -253,8 +287,8 @@ struct EmulatorRunner: Sendable {
     let process = Process()
     process.executableURL = try resolveExecutableURL(for: command.executableName)
     process.arguments = command.arguments
-    process.standardOutput = Pipe()
-    process.standardError = Pipe()
+    process.standardOutput = FileHandle.nullDevice
+    process.standardError = FileHandle.nullDevice
     do {
       try process.run()
     } catch {
@@ -331,7 +365,9 @@ final actor LogcatStreamer {
 
       outPipe.fileHandleForReading.readabilityHandler = { handle in
         let data = handle.availableData
-        if data.isEmpty { return }
+        if data.isEmpty {
+          return
+        }
         let chunk = String(data: data, encoding: .utf8) ?? ""
         chunk
           .split(separator: "\n", omittingEmptySubsequences: true)
@@ -340,7 +376,9 @@ final actor LogcatStreamer {
 
       errPipe.fileHandleForReading.readabilityHandler = { handle in
         let data = handle.availableData
-        if data.isEmpty { return }
+        if data.isEmpty {
+          return
+        }
         stdError.append(String(data: data, encoding: .utf8) ?? "")
       }
 

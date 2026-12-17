@@ -10,24 +10,24 @@ public struct AppFeature {
     var mainTab: MainTabFeature.State = .init()
     var onboarding: OnboardingFeature.State = .init()
     var isOnboardingPresented = true
-    
+
     public init() {}
   }
-  
+
   @CasePathable
   public enum Action: BindableAction {
     case binding(BindingAction<State>)
     case child(Child)
-    
+
     @CasePathable
     public enum Child {
       case mainTab(MainTabFeature.Action)
       case onboarding(OnboardingFeature.Action)
     }
   }
-  
+
   public init() {}
-  
+
   public var body: some ReducerOf<Self> {
     BindingReducer()
     Scope(state: \.mainTab, action: \.child.mainTab) {
@@ -45,7 +45,7 @@ public struct AppFeature {
       }
     }
   }
-  
+
   private func child(_ state: inout State, _ action: Action.Child) -> Effect<Action> {
     switch action {
     case .mainTab:
@@ -63,6 +63,7 @@ public struct AppFeature {
     case let .delegate(.environmentReadinessChanged(isReady)):
       state.isOnboardingPresented = isReady == false
       return .none
+
     case .local, .view:
       return .none
     }

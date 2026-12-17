@@ -35,6 +35,7 @@ let package = Package(
       name: "AppTests",
       dependencies: [
         "App",
+        "MainTab",
         .product(name: "FeatureCore", package: "Platform"),
       ]
     ),
