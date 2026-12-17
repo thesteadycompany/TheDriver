@@ -22,6 +22,7 @@ TheDriver는 iOS 시뮬레이터와 Android 에뮬레이터를 한곳에서 관�
 
 ## 개발 문서
 
+- [제품 로드맵](docs/roadmap.md) — 우선순위별 기능 체크리스트와 사용 흐름별 완료 기준
 - [아키텍처](docs/architecture.md) — 패키지 의존성, TCA 화면 흐름, Client 구현
 - [디자인 시스템](docs/design-system.md) — BrianUI 테마와 컴포넌트 사용 예시
 - [테스트 작성 가이드](docs/testing.md) — Swift Testing, 시나리오 구성, TCA와 Client 테스트
