@@ -2,9 +2,32 @@
 
 ## 변경 준비
 
-- 실행 환경과 패키지 구성은 [README](README.md), 코드 작성 규칙은 [AGENTS.md](AGENTS.md)를 참고하세요.
+- [실행 환경](README.md#빌드-및-실행)과 [패키지 구조](docs/architecture.md)를 확인하세요. UI를 변경할 때는 [디자인 시스템](docs/design-system.md)을 참고하세요.
 - 작업 계획과 진행 상황은 이슈에서 관리하세요. 사용법이나 개발 규칙이 달라지면 해당 문서를 같은 변경에서 갱신하세요.
-- 변경한 패키지의 [테스트](README.md#테스트)를 실행하세요. 앱 동작이 바뀌면 [Debug 빌드](README.md#빌드-및-실행) 후 해당 흐름을 확인하세요.
+
+## 문서 갱신
+
+세부 설명과 예시는 `docs/`의 해당 주제 문서에 모으세요. 새 주제가 생기면 문서를 추가하고, 독자가 찾을 수 있도록 [README](README.md)의 관련 항목에서 연결하세요. 작업 지침이 포함된 문서는 [AGENTS.md](AGENTS.md#작업별-지침)에도 연결하세요.
+
+## 테스트와 빌드
+
+저장소 루트에서 변경한 패키지에 해당하는 명령을 실행합니다.
+
+```sh
+swift test --package-path Packages/Clients
+swift test --package-path Packages/Feature
+swift test --package-path Packages/App
+```
+
+Platform의 공통 모델이나 의존성을 변경했다면 이를 사용하는 패키지의 테스트도 실행합니다.
+
+앱의 Debug 빌드는 다음 명령으로 확인합니다.
+
+```sh
+xcodebuild -project TheDriver.xcodeproj -scheme TheDriver -configuration Debug build
+```
+
+앱 동작이 바뀌면 Debug 빌드 후 [해당 흐름](README.md#앱-설치부터-로그-확인까지)을 확인하세요.
 
 ## 커밋 메시지
 
