@@ -27,19 +27,36 @@ extension DeveloperToolsClient: DependencyKey {
   )
 }
 
-private struct ToolsEnvironmentChecker {
+struct ToolsEnvironmentChecker {
   func check() async -> DeveloperToolsClient.EnvironmentStatus {
-    let fileManager = FileManager.default
-    let xcodePath = "/Applications/Xcode.app"
-    let simulatorPath = "/Applications/Xcode.app/Contents/Developer/Applications/Simulator.app"
-
-    let isXcodeInstalled = fileManager.fileExists(atPath: xcodePath)
-    let isSimulatorAppAvailable = fileManager.fileExists(atPath: simulatorPath)
+    let developerPath = try? runProcess(path: "/usr/bin/xcode-select", arguments: ["-p"])
+      .trimmingCharacters(in: .whitespacesAndNewlines)
     let isSimctlAvailable = (try? runProcess(path: "/usr/bin/xcrun", arguments: ["simctl", "help"])) != nil
 
+    return Self.status(
+      developerPath: developerPath,
+      isSimctlAvailable: isSimctlAvailable,
+      fileExists: FileManager.default.fileExists(atPath:)
+    )
+  }
+
+  static func status(
+    developerPath: String?,
+    isSimctlAvailable: Bool,
+    fileExists: (String) -> Bool
+  ) -> DeveloperToolsClient.EnvironmentStatus {
+    let suffix = "/Contents/Developer"
+    let xcodePath: String
+    if let developerPath, developerPath.hasSuffix(suffix) {
+      xcodePath = String(developerPath.dropLast(suffix.count))
+    } else {
+      xcodePath = "/Applications/Xcode.app"
+    }
+
     return .init(
-      isXcodeInstalled: isXcodeInstalled,
-      isSimulatorAppAvailable: isSimulatorAppAvailable,
+      isXcodeInstalled: fileExists(xcodePath),
+      isSimulatorAppAvailable: fileExists("\(xcodePath)/Contents/Applications/DeviceHub.app")
+        || fileExists("\(xcodePath)/Contents/Developer/Applications/Simulator.app"),
       isSimctlAvailable: isSimctlAvailable
     )
   }

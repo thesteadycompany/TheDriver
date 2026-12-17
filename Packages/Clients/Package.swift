@@ -48,6 +48,12 @@ let package = Package(
       ]
     ),
     .testTarget(
+      name: "DeveloperToolsClientTests",
+      dependencies: [
+        "DeveloperToolsClient",
+      ]
+    ),
+    .testTarget(
       name: "EmulatorClientTests",
       dependencies: [
         "EmulatorClient",

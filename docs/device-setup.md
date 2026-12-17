@@ -2,7 +2,9 @@
 
 ## 처음 실행할 때
 
-**Android만 사용해도 Xcode 환경 검사를 통과해야 합니다.** 시작 화면은 `/Applications/Xcode.app`, 그 안의 Simulator 앱, `xcrun simctl help` 실행 여부를 확인합니다. 설정을 마친 뒤 **다시 확인**을 누르세요.
+**Android만 사용해도 Xcode 환경 검사를 통과해야 합니다.** 시작 화면은 `xcode-select -p`로 선택된 Xcode에서 Device Hub 또는 Simulator 앱을 찾고, `xcrun simctl help`가 실행되는지 확인합니다. 선택된 경로가 Xcode의 개발자 디렉터리가 아니면 `/Applications/Xcode.app`에서 앱을 찾습니다.
+
+Xcode 27에서는 Device Hub가 있으면 별도로 Simulator 앱을 설치할 필요가 없습니다. 검사가 실패하면 Xcode의 **Settings → Locations → Command Line Tools**에서 사용할 Xcode를 선택한 뒤 TheDriver에서 **다시 확인**을 누르세요.
 
 | 대상 | 준비할 환경 | 설치할 파일 |
 | --- | --- | --- |

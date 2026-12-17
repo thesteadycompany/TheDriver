@@ -35,7 +35,7 @@ public struct OnboardingView: View {
         .typography(theme.typography.title.large)
         .foregroundStyle(theme.color.foreground.primary)
 
-      Text("Xcode 및 Simulator 설치 상태를 확인하고 필요한 항목을 설치하세요.")
+      Text("Xcode와 시뮬레이터 환경을 확인하고 필요한 항목을 설치하세요.")
         .typography(theme.typography.body.large)
         .foregroundStyle(theme.color.foreground.secondary)
     }
@@ -44,7 +44,7 @@ public struct OnboardingView: View {
   private var statusSection: some View {
     VStack(alignment: .leading, spacing: theme.spacing.medium) {
       statusRow(title: "Xcode", isReady: store.environmentStatus?.isXcodeInstalled)
-      statusRow(title: "Simulator 앱", isReady: store.environmentStatus?.isSimulatorAppAvailable)
+      statusRow(title: "Device Hub 또는 Simulator", isReady: store.environmentStatus?.isSimulatorAppAvailable)
       statusRow(title: "simctl", isReady: store.environmentStatus?.isSimctlAvailable)
 
       if let status = store.environmentStatus {
@@ -156,7 +156,7 @@ public struct OnboardingView: View {
     if store.environmentStatus?.isXcodeInstalled == false {
       return "Xcode 설치"
     }
-    return "Simulator 환경 설치"
+    return "iOS 플랫폼 설치"
   }
 
   private func statusRow(title: String, isReady: Bool?) -> some View {

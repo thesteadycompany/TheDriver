@@ -36,7 +36,7 @@ extension DeveloperToolsClient {
         return "Xcode 설치가 필요합니다."
       }
       if isSimulatorAppAvailable == false {
-        return "Simulator 앱이 확인되지 않았습니다."
+        return "Xcode에서 Device Hub 또는 Simulator 앱을 찾을 수 없습니다."
       }
       return "simctl 명령이 동작하지 않습니다."
     }
