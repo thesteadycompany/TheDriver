@@ -15,8 +15,13 @@ struct AppLibraryClientTests {
     var library = try client.load()
     #expect(library.entries.isEmpty)
     let bundle = AppBundle(
-      id: "demo", platform: .ios, name: "앱", executableName: "Demo",
-      url: URL(fileURLWithPath: "/tmp/demo.app"), version: "1.0", buildNumber: "3"
+      id: "demo",
+      platform: .ios,
+      name: "앱",
+      executableName: "Demo",
+      url: URL(fileURLWithPath: "/tmp/demo.app"),
+      version: "1.0",
+      buildNumber: "3"
     )
     let device = AppLibrary.Device(id: "test", name: "테스트")
     var entry = AppLibrary.Entry(id: UUID(), bundle: bundle)

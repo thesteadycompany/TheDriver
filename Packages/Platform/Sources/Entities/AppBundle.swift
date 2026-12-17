@@ -11,7 +11,7 @@ public struct AppBundle: Codable, Equatable, Identifiable, Sendable {
   public let buildNumber: String?
   public let iconData: Data?
   public let sourceStamp: String?
-  
+
   public init(
     id: String,
     platform: AppPlatform,

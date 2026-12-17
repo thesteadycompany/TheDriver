@@ -12,7 +12,7 @@ public struct DeviceLoggingView: View {
   public init(store: StoreOf<DeviceLoggingFeature>) {
     self.store = store
   }
-  
+
   public var body: some View {
     VStack(spacing: .zero) {
       if store.runningApp != nil {
@@ -158,11 +158,11 @@ public struct DeviceLoggingView: View {
                 isCurrentMatch: index == store.currentMatchedLineIndex
               )
             )
-              .font(theme.typography.body.small.font.monospaced())
-              .foregroundStyle(theme.color.foreground.primary)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .textSelection(.enabled)
-              .id(index)
+            .font(theme.typography.body.small.font.monospaced())
+            .foregroundStyle(theme.color.foreground.primary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .textSelection(.enabled)
+            .id(index)
           }
 
           Color.clear
@@ -196,7 +196,9 @@ public struct DeviceLoggingView: View {
     isCurrentMatch: Bool
   ) -> AttributedString {
     var attributed = AttributedString(line)
-    guard query.isEmpty == false else { return attributed }
+    guard query.isEmpty == false else {
+      return attributed
+    }
 
     var searchRange = line.startIndex..<line.endIndex
     while
@@ -210,8 +212,8 @@ public struct DeviceLoggingView: View {
       if let attributedRange = Range(matchedRange, in: attributed) {
         attributed[attributedRange].backgroundColor =
           isCurrentMatch
-          ? theme.color.background.warning.solid.normal.opacity(0.45)
-          : theme.color.background.informative.weak.normal
+            ? theme.color.background.warning.solid.normal.opacity(0.45)
+            : theme.color.background.informative.weak.normal
       }
 
       searchRange = matchedRange.upperBound..<line.endIndex
@@ -225,7 +227,9 @@ public struct DeviceLoggingView: View {
 
   private var searchMatchStatusText: String {
     let matchedCount = store.matchedLineIndices.count
-    guard matchedCount > 0 else { return "일치 0개" }
+    guard matchedCount > 0 else {
+      return "일치 0개"
+    }
 
     if
       let currentMatchPointer = store.currentMatchPointer,

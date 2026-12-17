@@ -18,7 +18,8 @@ enum EmulatorCommand {
     switch self {
     case .listAVDs, .bootDevice:
       return "emulator"
-    case .bootCompleted, .startADBServer, .listDevices, .shutdownDevice, .installAPK, .resolveActivity, .launchApp, .runningAVDName, .resolvePID, .streamLogs:
+    case .bootCompleted, .startADBServer, .listDevices, .shutdownDevice, .installAPK, .resolveActivity, .launchApp,
+         .runningAVDName, .resolvePID, .streamLogs:
       return "adb"
     }
   }

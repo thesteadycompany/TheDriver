@@ -23,8 +23,10 @@ private func analyze(_ url: URL, previous: AppBundle? = nil) async throws -> App
     let data = try Data(contentsOf: infoURL)
     guard
       let info = try PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-      let id = info["CFBundleIdentifier"] as? String, !id.isEmpty,
-      let executable = info["CFBundleExecutable"] as? String, !executable.isEmpty,
+      let id = info["CFBundleIdentifier"] as? String,
+      !id.isEmpty,
+      let executable = info["CFBundleExecutable"] as? String,
+      !executable.isEmpty,
       !executable.contains("/")
     else {
       throw AppBundleError.notSupportedFormat
@@ -32,7 +34,9 @@ private func analyze(_ url: URL, previous: AppBundle? = nil) async throws -> App
     let stamp = try [url, infoURL, url.appendingPathComponent(executable)]
       .map(fileStamp).joined(separator: "|")
     func string(_ key: String) -> String? {
-      guard let value = info[key] as? String, !value.isEmpty else { return nil }
+      guard let value = info[key] as? String, !value.isEmpty else {
+        return nil
+      }
       return value
     }
     return AppBundle(
@@ -45,12 +49,14 @@ private func analyze(_ url: URL, previous: AppBundle? = nil) async throws -> App
       buildNumber: string("CFBundleVersion"),
       sourceStamp: stamp
     )
+
   case "apk":
     let stamp = try fileStamp(url)
     if let previous, previous.sourceStamp == stamp {
       return previous
     }
     return try APKMetadataExtractor.bundle(url, stamp: stamp)
+
   default:
     throw AppBundleError.notSupportedFormat
   }

@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class ToastAnimator: ObservableObject {
   @Published var isPresented = false
-  
+
   func show() {
     @Dependency(\.continuousClock) var clock
     Task { @MainActor in
@@ -12,7 +12,7 @@ final class ToastAnimator: ObservableObject {
       isPresented = true
     }
   }
-  
+
   func dismiss() async {
     @Dependency(\.continuousClock) var clock
     isPresented = false
@@ -23,7 +23,7 @@ final class ToastAnimator: ObservableObject {
 struct ToastContainer: View {
   let toast: Toast
   @ObservedObject var animator: ToastAnimator
-  
+
   var body: some View {
     ToastView(toast: toast, isPresented: $animator.isPresented)
       .onAppear {

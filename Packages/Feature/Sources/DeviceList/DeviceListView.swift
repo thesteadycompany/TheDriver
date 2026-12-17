@@ -5,11 +5,11 @@ import SwiftUI
 public struct DeviceListView: View {
   @Environment(\.theme) private var theme
   public let store: StoreOf<DeviceListFeature>
-  
+
   public init(store: StoreOf<DeviceListFeature>) {
     self.store = store
   }
-  
+
   public var body: some View {
     ScrollView {
       VStack(spacing: theme.spacing.xxLarge) {

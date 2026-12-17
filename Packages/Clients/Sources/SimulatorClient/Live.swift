@@ -9,7 +9,7 @@ extension SimulatorClient: DependencyKey {
       let data = Data(stdOut.utf8)
       var bootedDevices: [SimulatorDevice] = []
       var shutdownGroups: [DeviceGroup] = []
-      
+
       try JSONDecoder()
         .decode(DevicesResponse.self, from: data)
         .toEntities()
@@ -62,9 +62,9 @@ extension SimulatorClient: DependencyKey {
 
 struct Runner: Sendable {
   let path = "/usr/bin/xcrun"
-  
+
   static let shared = Runner()
-  
+
   @discardableResult
   func run(_ command: SimctlCommand) throws -> String {
     let process = Process()
@@ -129,21 +129,26 @@ struct Runner: Sendable {
 @globalActor
 final actor LogStreamer {
   static let shared = LogStreamer()
-  
+
   private var process: Process?
   private var outPipe: Pipe?
   private var errPipe: Pipe?
-  
+
   func start(udid: String, predicate: String?) throws -> AsyncThrowingStream<String, Error> {
     stop()
     let path = Runner.shared.path
     let process = Process()
     process.executableURL = .init(fileURLWithPath: path)
     var arguments = [
-      "simctl", "spawn", udid,
-      "log", "stream",
-      "--style", "compact",
-      "--level", "debug"
+      "simctl",
+      "spawn",
+      udid,
+      "log",
+      "stream",
+      "--style",
+      "compact",
+      "--level",
+      "debug"
     ]
     if let predicate {
       arguments.append(contentsOf: ["--predicate", predicate])
@@ -153,13 +158,15 @@ final actor LogStreamer {
     let errPipe = Pipe()
     process.standardOutput = outPipe
     process.standardError = errPipe
-    
+
     let stream = AsyncThrowingStream<String, Error> { continuation in
       let stdError = LockedString()
 
       outPipe.fileHandleForReading.readabilityHandler = { handle in
         let data = handle.availableData
-        if data.isEmpty { return }
+        if data.isEmpty {
+          return
+        }
         let chunk = String(data: data, encoding: .utf8) ?? ""
         chunk.split(separator: "\n", omittingEmptySubsequences: true)
           .forEach { continuation.yield(String($0)) }
@@ -167,7 +174,9 @@ final actor LogStreamer {
 
       errPipe.fileHandleForReading.readabilityHandler = { handle in
         let data = handle.availableData
-        if data.isEmpty { return }
+        if data.isEmpty {
+          return
+        }
         stdError.append(String(data: data, encoding: .utf8) ?? "")
       }
 
@@ -207,7 +216,7 @@ final actor LogStreamer {
     self.errPipe = errPipe
     return stream
   }
-  
+
   func stop() {
     outPipe?.fileHandleForReading.readabilityHandler = nil
     errPipe?.fileHandleForReading.readabilityHandler = nil

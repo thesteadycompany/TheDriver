@@ -9,7 +9,7 @@ enum SimctlCommand {
   case openSimulator(udid: String)
   case install(udid: String, appPath: String)
   case launch(udid: String, bundleId: String, arguments: [String], options: SimulatorClient.LaunchOptions)
-  
+
   var arguments: [String] {
     switch self {
     case .listDevices:

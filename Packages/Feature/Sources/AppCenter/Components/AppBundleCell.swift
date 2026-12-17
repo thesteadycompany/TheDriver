@@ -18,9 +18,12 @@ struct AppBundleCell: View {
   var body: some View {
     VStack(alignment: .leading, spacing: theme.spacing.medium) {
       HStack(spacing: theme.spacing.small) {
-        Image(nsImage: bundle.iconData.flatMap(NSImage.init(data:)) ?? NSWorkspace.shared.icon(forFile: bundle.url.path))
-          .resizable()
-          .frame(width: theme.spacing.xxLarge * 2, height: theme.spacing.xxLarge * 2)
+        Image(
+          nsImage: bundle.iconData.flatMap(NSImage.init(data:)) ?? NSWorkspace.shared.icon(forFile: bundle.url.path)
+        )
+        .resizable()
+        .frame(width: theme.spacing.xxLarge * 2, height: theme.spacing.xxLarge * 2)
+
         VStack(alignment: .leading, spacing: theme.spacing.xSmall) {
           Text(bundle.name)
             .typography(theme.typography.label.large)
@@ -58,9 +61,11 @@ struct AppBundleCell: View {
       if let fileError {
         Text(fileError)
           .typography(theme.typography.body.small)
-        Button("파일 다시 선택") { action(.replaceTapped(entry.id)) }
-          .buttonStyle(.brian(.weak))
-          .disabled(isBusy)
+        Button("파일 다시 선택") {
+          action(.replaceTapped(entry.id))
+        }
+        .buttonStyle(.brian(.weak))
+        .disabled(isBusy)
       }
 
       Button {
@@ -80,7 +85,9 @@ struct AppBundleCell: View {
 
       if let stage {
         HStack {
-          if stage.isActive { ProgressView().controlSize(.small) }
+          if stage.isActive {
+            ProgressView().controlSize(.small)
+          }
           Text(stage.title)
             .typography(theme.typography.body.small)
             .textSelection(.enabled)
@@ -96,9 +103,11 @@ struct AppBundleCell: View {
         .buttonTone(.brand)
         .disabled(isBusy || device == nil || deviceMissing || fileError != nil)
         if showsLogs {
-          Button("로그 보기") { action(.logsTapped) }
-            .buttonStyle(.brian(.weak))
-            .disabled(isBusy)
+          Button("로그 보기") {
+            action(.logsTapped)
+          }
+          .buttonStyle(.brian(.weak))
+          .disabled(isBusy)
         }
       }
       .buttonSize(.small)
@@ -108,11 +117,19 @@ struct AppBundleCell: View {
 
   private var menu: some View {
     Menu {
-      Button("실행 이력") { showsHistory = true }
-      Button("Finder에서 보기") { action(.revealTapped(entry.id)) }
-      Button("파일 다시 선택") { action(.replaceTapped(entry.id)) }
+      Button("실행 이력") {
+        showsHistory = true
+      }
+      Button("Finder에서 보기") {
+        action(.revealTapped(entry.id))
+      }
+      Button("파일 다시 선택") {
+        action(.replaceTapped(entry.id))
+      }
       Divider()
-      Button("보관함에서 제거", role: .destructive) { action(.removeTapped(entry.id)) }
+      Button("보관함에서 제거", role: .destructive) {
+        action(.removeTapped(entry.id))
+      }
     } label: {
       Label("빌드 관리", systemImage: "ellipsis.circle")
         .labelStyle(.iconOnly)
@@ -124,7 +141,9 @@ struct AppBundleCell: View {
     .popover(isPresented: $showsHistory) {
       VStack(alignment: .leading, spacing: theme.spacing.medium) {
         Text("최근 실행 이력").typography(theme.typography.label.large)
-        if entry.history.isEmpty { Text("아직 실행한 적이 없습니다.") }
+        if entry.history.isEmpty {
+          Text("아직 실행한 적이 없습니다.")
+        }
         ForEach(entry.history.indices, id: \.self) { index in
           let launch = entry.history[index]
           VStack(alignment: .leading, spacing: theme.spacing.xSmall) {

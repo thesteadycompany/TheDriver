@@ -1,6 +1,7 @@
 import FeatureCore
-@testable import MainTab
 import Testing
+
+@testable import MainTab
 
 @Suite("메인 탭")
 @MainActor
@@ -15,6 +16,8 @@ struct MainTabFeatureTests {
     // When & Then
     await store.send(.child(.appCenter(.delegate(.appLaunched))))
     await store.receive(\.child.deviceLogging.appLaunched)
-    await store.send(.child(.appCenter(.delegate(.showLogs)))) { $0.currentTab = .deviceLogging }
+    await store.send(.child(.appCenter(.delegate(.showLogs)))) {
+      $0.currentTab = .deviceLogging
+    }
   }
 }

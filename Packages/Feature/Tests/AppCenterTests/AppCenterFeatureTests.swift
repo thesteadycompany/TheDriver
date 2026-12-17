@@ -15,10 +15,14 @@ struct AppCenterFeatureTests {
   @Test("추가 버튼을 누르면 여러 파일을 선택할 수 있다")
   func tappingUploadPresentsFileImporter() async {
     // Given
-    let store = TestStore(initialState: AppCenterFeature.State()) { AppCenterFeature().body }
+    let store = TestStore(initialState: AppCenterFeature.State()) {
+      AppCenterFeature().body
+    }
 
     // When & Then
-    await store.send(.view(.uploadTapped)) { $0.isFileImporterPresented = true }
+    await store.send(.view(.uploadTapped)) {
+      $0.isFileImporterPresented = true
+    }
   }
 
   @Test("잘못된 파일과 같은 앱의 빌드를 함께 열면 유효한 경로만 중복 없이 추가한다")
@@ -35,10 +39,14 @@ struct AppCenterFeatureTests {
       $0.uuid = .incrementing
       $0[AppLibraryClient.self].save = { _ in }
       $0[AppBundleClient.self].appBundle = { url in
-        if url == invalid { throw AppBundleError.notSupportedFormat }
+        if url == invalid {
+          throw AppBundleError.notSupportedFormat
+        }
         return url == first.url ? first : second
       }
-      $0[ToastClient.self].show = { toast in warnings.withValue { $0.append(toast.message) } }
+      $0[ToastClient.self].show = { toast in
+        warnings.withValue { $0.append(toast.message) }
+      }
     }
 
     // When & Then
@@ -110,13 +118,17 @@ struct AppCenterFeatureTests {
       AppCenterFeature().body
     } withDependencies: {
       $0[AppBundleClient.self].refresh = { _ in
-        if missing { throw AppBundleError.missingFile }
+        if missing {
+          throw AppBundleError.missingFile
+        }
         return changed
       }
     }
 
     // When & Then
-    await store.send(.view(.installTapped(UUID(1)))) { $0.progress = .init(id: UUID(1), stage: .preparing) }
+    await store.send(.view(.installTapped(UUID(1)))) {
+      $0.progress = .init(id: UUID(1), stage: .preparing)
+    }
     await store.receive(\.local.sourceFailed) {
       $0.progress = nil
       $0.fileErrors[UUID(1)] = (missing ? AppBundleError.missingFile : .changedIdentity).localizedDescription
@@ -139,7 +151,9 @@ struct AppCenterFeatureTests {
     }
 
     // When & Then
-    await store.send(.view(.favoriteTapped(UUID(1)))) { $0.library.entries[0].isFavorite = true }
+    await store.send(.view(.favoriteTapped(UUID(1)))) {
+      $0.library.entries[0].isFavorite = true
+    }
     await store.send(.view(.replaceTapped(UUID(1)))) {
       $0.replacingID = UUID(1)
       $0.isFileImporterPresented = true
@@ -154,7 +168,9 @@ struct AppCenterFeatureTests {
       $0.fileErrors = [:]
       $0.library.entries[0].bundle = moved
     }
-    await store.send(.view(.removeTapped(UUID(1)))) { $0.library.entries = [] }
+    await store.send(.view(.removeTapped(UUID(1)))) {
+      $0.library.entries = []
+    }
     #expect(store.state.runningApp == running(.ios))
   }
 
@@ -176,7 +192,13 @@ struct AppCenterFeatureTests {
     await store.send(.view(.deviceTapped(UUID(1)))) {
       $0.androidDevicePicker = .init(appBundle: bundle, selectedID: "target")
     }
-    await store.send(.child(.androidDevicePicker(.presented(.delegate(.saveTapped(appBundle: bundle, device: selected)))))) {
+    await store.send(
+      .child(
+        .androidDevicePicker(
+          .presented(.delegate(.saveTapped(appBundle: bundle, device: selected)))
+        )
+      )
+    ) {
       $0.androidDevicePicker = nil
       $0.library.devices[bundle.deviceKey] = .init(id: "Pixel_8", name: "Pixel 8")
     }
@@ -204,8 +226,12 @@ struct AppCenterFeatureTests {
       $0[AppBundleClient.self].refresh = { $0 }
       $0[AppLibraryClient.self].save = { _ in }
       $0[SimulatorClient.self].requestDevices = { .init(bootedDevices: [], shutdownGroups: [.init(device: ios)]) }
-      $0[SimulatorClient.self].prepareDevice = { id in operations.withValue { $0.append("prepare \(id)") } }
-      $0[SimulatorClient.self].installApp = { id, path in operations.withValue { $0.append("install \(id) \(path)") } }
+      $0[SimulatorClient.self].prepareDevice = { id in
+        operations.withValue { $0.append("prepare \(id)") }
+      }
+      $0[SimulatorClient.self].installApp = { id, path in
+        operations.withValue { $0.append("install \(id) \(path)") }
+      }
       $0[SimulatorClient.self].launchApp = { id, bundle, _, _ in
         operations.withValue { $0.append("launch \(id) \(bundle)") }
         for await _ in launch {}
@@ -213,13 +239,20 @@ struct AppCenterFeatureTests {
       }
       $0[EmulatorClient.self].requestDevices = {
         if operations.value.isEmpty {
-          return .init(bootedDevices: [], shutdownDevices: [.init(serial: "avd:target", name: "target", state: .shutdown)])
+          return .init(
+            bootedDevices: [],
+            shutdownDevices: [.init(serial: "avd:target", name: "target", state: .shutdown)]
+          )
         }
         return .init(bootedDevices: [android], shutdownDevices: [])
       }
-      $0[EmulatorClient.self].bootDevice = { name in operations.withValue { $0.append("prepare \(name)") } }
+      $0[EmulatorClient.self].bootDevice = { name in
+        operations.withValue { $0.append("prepare \(name)") }
+      }
       $0[EmulatorClient.self].isBootCompleted = { $0 == android.serial }
-      $0[EmulatorClient.self].installAPK = { id, path in operations.withValue { $0.append("install \(id) \(path)") } }
+      $0[EmulatorClient.self].installAPK = { id, path in
+        operations.withValue { $0.append("install \(id) \(path)") }
+      }
       $0[EmulatorClient.self].launchApp = { id, bundle in
         operations.withValue { $0.append("launch \(id) \(bundle)") }
         for await _ in launch {}
@@ -227,15 +260,21 @@ struct AppCenterFeatureTests {
     }
 
     // When & Then
-    await store.send(.view(.installTapped(UUID(1)))) { $0.progress = .init(id: UUID(1), stage: .preparing) }
+    await store.send(.view(.installTapped(UUID(1)))) {
+      $0.progress = .init(id: UUID(1), stage: .preparing)
+    }
     await store.receive(\.local.sourceChecked)
     if platform == .android {
       await store.send(.view(.installTapped(UUID(1))))
       await store.send(.view(.removeTapped(UUID(1))))
       await clock.advance(by: .seconds(2))
     }
-    await store.receive(\.local.stageChanged) { $0.progress?.stage = .installing }
-    await store.receive(\.local.stageChanged) { $0.progress?.stage = .launching }
+    await store.receive(\.local.stageChanged) {
+      $0.progress?.stage = .installing
+    }
+    await store.receive(\.local.stageChanged) {
+      $0.progress?.stage = .launching
+    }
     ready.finish()
     let expected = running(platform)
     await store.receive(\.local.launched) {
@@ -270,7 +309,9 @@ struct AppCenterFeatureTests {
     }
 
     // When & Then
-    await store.send(.view(.installTapped(UUID(1)))) { $0.progress = .init(id: UUID(1), stage: .preparing) }
+    await store.send(.view(.installTapped(UUID(1)))) {
+      $0.progress = .init(id: UUID(1), stage: .preparing)
+    }
     await store.receive(\.local.sourceChecked)
     await clock.advance(by: .seconds(180))
     await store.receive(\.local.stageChanged) {
@@ -291,16 +332,34 @@ struct AppCenterFeatureTests {
     } withDependencies: {
       $0[AppBundleClient.self].refresh = { $0 }
       $0[SimulatorClient.self].requestDevices = { .init(bootedDevices: [ios], shutdownGroups: []) }
-      $0[SimulatorClient.self].prepareDevice = { _ in if step == "기기 준비" { throw failure } }
-      $0[SimulatorClient.self].installApp = { _, _ in if step == "설치" { throw failure } }
+      $0[SimulatorClient.self].prepareDevice = { _ in
+        if step == "기기 준비" {
+          throw failure
+        }
+      }
+      $0[SimulatorClient.self].installApp = { _, _ in
+        if step == "설치" {
+          throw failure
+        }
+      }
       $0[SimulatorClient.self].launchApp = { _, _, _, _ in throw failure }
     }
 
     // When & Then
-    await store.send(.view(.installTapped(UUID(1)))) { $0.progress = .init(id: UUID(1), stage: .preparing) }
+    await store.send(.view(.installTapped(UUID(1)))) {
+      $0.progress = .init(id: UUID(1), stage: .preparing)
+    }
     await store.receive(\.local.sourceChecked)
-    if step != "기기 준비" { await store.receive(\.local.stageChanged) { $0.progress?.stage = .installing } }
-    if step == "실행" { await store.receive(\.local.stageChanged) { $0.progress?.stage = .launching } }
+    if step != "기기 준비" {
+      await store.receive(\.local.stageChanged) {
+        $0.progress?.stage = .installing
+      }
+    }
+    if step == "실행" {
+      await store.receive(\.local.stageChanged) {
+        $0.progress?.stage = .launching
+      }
+    }
     await store.receive(\.local.stageChanged) {
       $0.progress?.stage = .failed("\(step) 실패 · \(failure.localizedDescription)")
     }
@@ -336,8 +395,11 @@ private extension AppCenterFeatureTests {
 
   func running(_ platform: AppPlatform) -> RunningApp {
     .init(
-      platform: platform, bundleId: "demo", processName: "demo",
-      displayName: "앱", deviceId: platform == .ios ? "target" : "emulator-5556"
+      platform: platform,
+      bundleId: "demo",
+      processName: "demo",
+      displayName: "앱",
+      deviceId: platform == .ios ? "target" : "emulator-5556"
     )
   }
 
@@ -352,13 +414,20 @@ private extension AppCenterFeatureTests {
   }
 
   func makeBundle(
-    _ platform: AppPlatform = .ios, id: String = "demo", build: String = "1", path: String? = nil
+    _ platform: AppPlatform = .ios,
+    id: String = "demo",
+    build: String = "1",
+    path: String? = nil
   ) -> AppBundle {
     let ext = platform == .ios ? "app" : "apk"
     return .init(
-      id: id, platform: platform, name: "앱", executableName: "demo",
+      id: id,
+      platform: platform,
+      name: "앱",
+      executableName: "demo",
       url: URL(fileURLWithPath: "/tmp/\(path ?? build).\(ext)"),
-      version: "1", buildNumber: build
+      version: "1",
+      buildNumber: build
     )
   }
 }
@@ -380,7 +449,9 @@ extension AppCenterFeatureTests {
       $0.storageError = "변경 사항을 저장하지 못했습니다. \(CocoaError(.fileWriteOutOfSpace).localizedDescription)"
     }
     store.dependencies[AppLibraryClient.self].save = { saved.setValue($0) }
-    await store.send(.view(.retryStorage)) { $0.storageError = nil }
+    await store.send(.view(.retryStorage)) {
+      $0.storageError = nil
+    }
     #expect(saved.value == store.state.library)
   }
 
@@ -393,7 +464,9 @@ extension AppCenterFeatureTests {
       AppCenterFeature().body
     } withDependencies: {
       $0[AppBundleClient.self].refresh = { bundle in
-        if prepared.value { throw AppBundleError.missingFile }
+        if prepared.value {
+          throw AppBundleError.missingFile
+        }
         return bundle
       }
       $0[SimulatorClient.self].requestDevices = { .init(bootedDevices: [], shutdownGroups: [.init(device: ios)]) }
@@ -401,7 +474,9 @@ extension AppCenterFeatureTests {
     }
 
     // When & Then
-    await store.send(.view(.installTapped(UUID(1)))) { $0.progress = .init(id: UUID(1), stage: .preparing) }
+    await store.send(.view(.installTapped(UUID(1)))) {
+      $0.progress = .init(id: UUID(1), stage: .preparing)
+    }
     await store.receive(\.local.sourceChecked)
     await store.receive(\.local.sourceFailed) {
       $0.progress = nil

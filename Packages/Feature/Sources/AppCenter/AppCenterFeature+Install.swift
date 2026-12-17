@@ -26,6 +26,7 @@ extension AppCenterFeature {
           }
           try await simulator.prepareDevice(udid: device.id)
           deviceID = device.id
+
         case .android:
           guard let serial = try await clock.prepareEmulator(avdName: device.id, emulator: emulator) else {
             await send(.local(.deviceMissing))
@@ -48,15 +49,19 @@ extension AppCenterFeature {
         step = "설치"
         await send(.local(.stageChanged(.installing)))
         switch bundle.platform {
-        case .ios: try await simulator.installApp(udid: deviceID, appPath: bundle.url.path)
-        case .android: try await emulator.installAPK(deviceID, bundle.url.path)
+        case .ios:
+          try await simulator.installApp(udid: deviceID, appPath: bundle.url.path)
+        case .android:
+          try await emulator.installAPK(deviceID, bundle.url.path)
         }
 
         step = "실행"
         await send(.local(.stageChanged(.launching)))
         switch bundle.platform {
-        case .ios: _ = try await simulator.launchApp(deviceID, bundle.id, [], .init())
-        case .android: try await emulator.launchApp(deviceID, bundle.id)
+        case .ios:
+          _ = try await simulator.launchApp(deviceID, bundle.id, [], .init())
+        case .android:
+          try await emulator.launchApp(deviceID, bundle.id)
         }
         let running = RunningApp(
           platform: bundle.platform,
@@ -80,19 +85,25 @@ private struct BootTimeout: LocalizedError {
 private extension Clock where Duration == Swift.Duration {
   func prepareEmulator(avdName: String, emulator: EmulatorClient) async throws -> String? {
     let initial = try await emulator.requestDevices()
-    guard let target = initial.selectable.first(where: { $0.avdName == avdName }) else { return nil }
+    guard let target = initial.selectable.first(where: { $0.avdName == avdName }) else {
+      return nil
+    }
     let deadline = now.advanced(by: .seconds(180))
     if !target.state.isBooted {
       try await emulator.bootDevice(avdName)
     }
     var devices = initial
     while now < deadline {
-      if let current = devices.bootedDevices.first(where: { $0.avdName == avdName }),
-         try await emulator.isBootCompleted(current.serial) {
+      if
+        let current = devices.bootedDevices.first(where: { $0.avdName == avdName }),
+        try await emulator.isBootCompleted(current.serial)
+      {
         return current.serial
       }
       try await sleep(until: min(now.advanced(by: .seconds(2)), deadline), tolerance: nil)
-      if now >= deadline { break }
+      if now >= deadline {
+        break
+      }
       devices = try await emulator.requestDevices()
     }
     throw BootTimeout()

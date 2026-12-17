@@ -28,9 +28,11 @@ public struct AppCenterView: View {
           HStack {
             Text(message)
             Spacer()
-            Button("다시 시도") { send(.retryStorage) }
-              .buttonStyle(.brian(.weak))
-              .disabled(store.isBusy)
+            Button("다시 시도") {
+              send(.retryStorage)
+            }
+            .buttonStyle(.brian(.weak))
+            .disabled(store.isBusy)
           }
           .cardContainer()
         }
@@ -62,9 +64,13 @@ public struct AppCenterView: View {
       .padding(.vertical, theme.spacing.xxLarge)
     }
     .background(theme.color.background.base)
-    .onAppear { send(.refresh) }
+    .onAppear {
+      send(.refresh)
+    }
     .onChange(of: scenePhase) { _, phase in
-      if phase == .active { send(.refresh) }
+      if phase == .active {
+        send(.refresh)
+      }
     }
     .fileImporter(
       isPresented: $store.isFileImporterPresented,

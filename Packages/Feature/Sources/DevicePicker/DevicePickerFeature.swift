@@ -10,7 +10,7 @@ public struct DevicePickerFeature {
     var selectedID: String?
     var current: SimulatorDevice?
     var devices: [SimulatorDevice] = []
-    
+
     public init(
       appBundle: AppBundle,
       selectedID: String? = nil,
@@ -21,23 +21,23 @@ public struct DevicePickerFeature {
       self.current = current
     }
   }
-  
+
   @CasePathable
   public enum Action: ViewAction {
     case delegate(Delegate)
     case local(Local)
     case view(View)
-    
+
     @CasePathable
     public enum Delegate {
       case saveTapped(appBundle: AppBundle, device: SimulatorDevice)
     }
-    
+
     @CasePathable
     public enum Local {
       case setDevices(SimulatorClient.Devices)
     }
-    
+
     @CasePathable
     public enum View {
       case deviceTapped(SimulatorDevice)
@@ -45,9 +45,9 @@ public struct DevicePickerFeature {
       case saveTapped
     }
   }
-  
+
   public init() {}
-  
+
   public var body: some ReducerOf<Self> {
     Reduce { state, action in
       switch action {
@@ -60,7 +60,7 @@ public struct DevicePickerFeature {
       }
     }
   }
-  
+
   private func local(
     _ state: inout State,
     _ action: Action.Local
@@ -72,7 +72,7 @@ public struct DevicePickerFeature {
       return .none
     }
   }
-  
+
   private func view(
     _ state: inout State,
     _ action: Action.View
@@ -82,20 +82,21 @@ public struct DevicePickerFeature {
       state.selectedID = device.udid
       state.current = device
       return .none
-      
+
     case .onAppear:
       @Dependency(SimulatorClient.self) var client
       return .runWithToast { send in
         let devices = try await client.requestDevices()
         await send(.local(.setDevices(devices)))
       }
-      
+
     case .saveTapped:
       guard let device = state.current else {
         return .none
       }
       return .send(.delegate(
-        .saveTapped(appBundle: state.appBundle, device: device))
+        .saveTapped(appBundle: state.appBundle, device: device)
+      )
       )
     }
   }

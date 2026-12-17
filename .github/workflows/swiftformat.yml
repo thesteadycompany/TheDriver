@@ -1,0 +1,19 @@
+name: SwiftFormat
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Swift 코드 스타일 검사
+        run: ./Scripts/format.sh --lint --reporter github-actions-log

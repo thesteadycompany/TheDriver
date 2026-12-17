@@ -7,12 +7,16 @@ struct ADBDevicesParser {
       .split(separator: "\n", omittingEmptySubsequences: true)
       .compactMap { line in
         let rawLine = String(line).trimmingCharacters(in: .whitespacesAndNewlines)
-        guard isDeviceLine(rawLine) else { return nil }
+        guard isDeviceLine(rawLine) else {
+          return nil
+        }
 
         let parts = line
           .split(whereSeparator: \.isWhitespace)
           .map(String.init)
-        guard parts.count >= 2 else { return nil }
+        guard parts.count >= 2 else {
+          return nil
+        }
 
         let serial = parts[0]
         let stateToken = parts[1]
@@ -36,10 +40,18 @@ struct ADBDevicesParser {
   }
 
   private func isDeviceLine(_ line: String) -> Bool {
-    if line.isEmpty { return false }
-    if line.hasPrefix("*") { return false }
-    if line.hasPrefix("adb:") { return false }
-    if line == "List of devices attached" { return false }
+    if line.isEmpty {
+      return false
+    }
+    if line.hasPrefix("*") {
+      return false
+    }
+    if line.hasPrefix("adb:") {
+      return false
+    }
+    if line == "List of devices attached" {
+      return false
+    }
     return true
   }
 
@@ -58,8 +70,12 @@ struct AVDListParser {
 }
 
 func parseLauncherActivity(_ output: String, packageName: String) -> String? {
-  guard let component = output.split(whereSeparator: \.isWhitespace).last,
-        component.hasPrefix(packageName + "/"),
-        component.wholeMatch(of: /[A-Za-z0-9_.]+\/[A-Za-z0-9_.$]+/) != nil else { return nil }
+  guard
+    let component = output.split(whereSeparator: \.isWhitespace).last,
+    component.hasPrefix(packageName + "/"),
+    component.wholeMatch(of: /[A-Za-z0-9_.]+\/[A-Za-z0-9_.$]+/) != nil
+  else {
+    return nil
+  }
   return String(component)
 }

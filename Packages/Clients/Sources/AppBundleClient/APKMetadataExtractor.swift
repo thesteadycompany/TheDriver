@@ -6,7 +6,9 @@ enum APKMetadataExtractor {
     let output = resolveAAPTExecutableURL().flatMap { text($0, ["dump", "badging", url.path]) }
     let analyzer = resolveAPKAnalyzerExecutableURL()
     func manifest(_ key: String) -> String? {
-      guard let analyzer, let value = text(analyzer, ["manifest", key, url.path]) else { return nil }
+      guard let analyzer, let value = text(analyzer, ["manifest", key, url.path]) else {
+        return nil
+      }
       return parseAPKAnalyzerPackageName(value)
     }
     guard
@@ -31,7 +33,8 @@ enum APKMetadataExtractor {
 
   private static func icon(_ url: URL, path: String) -> Data? {
     guard
-      path.hasPrefix("res/"), !path.contains(".."),
+      path.hasPrefix("res/"),
+      !path.contains(".."),
       !path.contains(where: { "*?[]".contains($0) })
     else {
       return nil

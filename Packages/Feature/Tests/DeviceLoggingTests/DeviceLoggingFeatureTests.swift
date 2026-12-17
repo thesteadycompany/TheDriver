@@ -496,7 +496,9 @@ extension DeviceLoggingFeatureTests {
     initial.isPaused = true
     initial.logLines = ["이전 실행"]
     initial.searchInput = "검색"
-    let store = TestStore(initialState: initial) { DeviceLoggingFeature().body }
+    let store = TestStore(initialState: initial) {
+      DeviceLoggingFeature().body
+    }
 
     // When & Then
     await store.send(.appLaunched) {

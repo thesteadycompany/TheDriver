@@ -51,7 +51,9 @@ public struct AppLibrary: Codable, Equatable, Sendable {
   /// entries는 최근 등록순을 유지한다.
   public var sortedEntries: [Entry] {
     entries.sorted { left, right in
-      if left.isFavorite != right.isFavorite { return left.isFavorite }
+      if left.isFavorite != right.isFavorite {
+        return left.isFavorite
+      }
       return (left.history.first?.date ?? .distantPast) > (right.history.first?.date ?? .distantPast)
     }
   }

@@ -43,7 +43,10 @@ extension DevicePickerFeatureTests {
   func filteringUnavailableDevicesClearsSelection() async {
     // Given
     let bundle = AppBundle(
-      id: "demo", platform: .ios, name: "앱", executableName: "Demo",
+      id: "demo",
+      platform: .ios,
+      name: "앱",
+      executableName: "Demo",
       url: URL(fileURLWithPath: "/tmp/Demo.app")
     )
     let unavailable = SimulatorDevice(udid: "A", name: "iPhone", os: "18", state: .shutdown, isAvailable: false)

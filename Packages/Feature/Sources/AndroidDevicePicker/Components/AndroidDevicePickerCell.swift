@@ -26,7 +26,9 @@ struct AndroidDevicePickerCell: View {
   }
 
   private var deviceStateTitle: String {
-    guard device.state.isBooted else { return "종료됨 · 설치 시 자동 부팅" }
+    guard device.state.isBooted else {
+      return "종료됨 · 설치 시 자동 부팅"
+    }
     if let apiLevel = device.apiLevel {
       return "실행 중 (API \(apiLevel))"
     }

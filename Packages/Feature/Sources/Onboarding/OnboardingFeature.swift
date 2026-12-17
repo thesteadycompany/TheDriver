@@ -19,7 +19,7 @@ public struct OnboardingFeature {
     public init() {}
   }
 
-@CasePathable
+  @CasePathable
   public enum Action: ViewAction {
     case delegate(Delegate)
     case local(Local)
@@ -102,7 +102,9 @@ public struct OnboardingFeature {
 
     case .installTapped:
       @Dependency(DeveloperToolsClient.self) var client
-      guard state.isInstalling == false else { return .none }
+      guard state.isInstalling == false else {
+        return .none
+      }
 
       state.installErrorMessage = nil
       state.installLogs = []
@@ -164,6 +166,7 @@ public struct OnboardingFeature {
         return "설치 명령이 실패했습니다. 종료 코드: \(code)"
       }
       return "설치 명령이 실패했습니다. 종료 코드: \(code), \(trimmed)"
+
     case let .failedToOpenURL(url):
       return "설치 페이지를 열 수 없습니다: \(url)"
     }

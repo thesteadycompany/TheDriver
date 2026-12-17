@@ -92,8 +92,10 @@ extension AppBundleClientTests {
     try Data().write(to: url.appendingPathComponent("Demo"))
     func writeInfo(_ number: String) throws {
       let info = [
-        "CFBundleIdentifier": "test", "CFBundleExecutable": "Demo",
-        "CFBundleShortVersionString": "1.\(number)", "CFBundleVersion": number,
+        "CFBundleIdentifier": "test",
+        "CFBundleExecutable": "Demo",
+        "CFBundleShortVersionString": "1.\(number)",
+        "CFBundleVersion": number,
       ]
       try PropertyListEncoder().encode(info).write(to: url.appendingPathComponent("Info.plist"))
     }

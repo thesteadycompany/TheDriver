@@ -6,11 +6,11 @@ import SwiftUI
 public struct AppView: View {
   @Environment(\.theme) private var theme
   @Bindable public var store: StoreOf<AppFeature>
-  
+
   public init(store: StoreOf<AppFeature>) {
     self.store = store
   }
-  
+
   public var body: some View {
     MainTabView(
       store: store.scope(state: \.mainTab, action: \.child.mainTab)

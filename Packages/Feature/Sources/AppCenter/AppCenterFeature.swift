@@ -44,18 +44,25 @@ public struct AppCenterFeature: Sendable {
 
       var isActive: Bool {
         switch self {
-        case .preparing, .installing, .launching: true
-        case .failed, .completed: false
+        case .preparing, .installing, .launching:
+          true
+        case .failed, .completed:
+          false
         }
       }
 
       var title: String {
         switch self {
-        case .preparing: "기기 준비 중"
-        case .installing: "설치 중"
-        case .launching: "실행 중"
-        case let .failed(reason): reason
-        case .completed: "실행 완료"
+        case .preparing:
+          "기기 준비 중"
+        case .installing:
+          "설치 중"
+        case .launching:
+          "실행 중"
+        case let .failed(reason):
+          reason
+        case .completed:
+          "실행 완료"
         }
       }
     }
@@ -123,10 +130,14 @@ public struct AppCenterFeature: Sendable {
     BindingReducer()
     Reduce { state, action in
       switch action {
-      case .binding, .delegate: return .none
-      case let .child(action): return child(&state, action)
-      case let .local(action): return local(&state, action)
-      case let .view(action): return view(&state, action)
+      case .binding, .delegate:
+        return .none
+      case let .child(action):
+        return child(&state, action)
+      case let .local(action):
+        return local(&state, action)
+      case let .view(action):
+        return view(&state, action)
       }
     }
     .ifLet(\.$devicePicker, action: \.child.devicePicker) {
@@ -145,17 +156,23 @@ public struct AppCenterFeature: Sendable {
       key = bundle.deviceKey
       selected = .init(id: device.avdName, name: device.displayName)
       state.androidDevicePicker = nil
+
     case let .devicePicker(.presented(.delegate(.saveTapped(bundle, device)))):
       key = bundle.deviceKey
       selected = .init(id: device.udid, name: device.name)
       state.devicePicker = nil
+
     default:
       return .none
     }
-    guard !state.isBusy else { return .none }
-    if let progress = state.progress,
-       state.library.entries.contains(where: { $0.id == progress.id && $0.bundle.deviceKey == key }),
-       state.library.devices[key] != selected {
+    guard !state.isBusy else {
+      return .none
+    }
+    if
+      let progress = state.progress,
+      state.library.entries.contains(where: { $0.id == progress.id && $0.bundle.deviceKey == key }),
+      state.library.devices[key] != selected
+    {
       state.progress = nil
     }
     state.library.devices[key] = selected
@@ -165,15 +182,24 @@ public struct AppCenterFeature: Sendable {
   }
 
   private func view(_ state: inout State, _ action: Action.View) -> Effect<Action> {
-    guard !state.isBusy else { return .none }
+    guard !state.isBusy else {
+      return .none
+    }
     switch action {
     case .refresh:
-      guard !state.isFileImporterPresented, state.devicePicker == nil,
-            state.androidDevicePicker == nil else { return .none }
+      guard
+        !state.isFileImporterPresented,
+        state.devicePicker == nil,
+        state.androidDevicePicker == nil
+      else {
+        return .none
+      }
       return refresh(&state)
 
     case .retryStorage:
-      guard state.isLoaded else { return refresh(&state) }
+      guard state.isLoaded else {
+        return refresh(&state)
+      }
       save(&state)
 
     case .uploadTapped:
@@ -190,15 +216,22 @@ public struct AppCenterFeature: Sendable {
       state.isFileImporterPresented = false
       switch result {
       case let .success(urls):
-        guard !urls.isEmpty, state.isLoaded else { return .none }
+        guard !urls.isEmpty, state.isLoaded else {
+          return .none
+        }
         state.isReadingFiles = true
         return importFiles(urls, replacing: target)
+
       case let .failure(error):
-        if (error as? CocoaError)?.code != .userCancelled { toast.showError(error) }
+        if (error as? CocoaError)?.code != .userCancelled {
+          toast.showError(error)
+        }
       }
 
     case let .deviceTapped(id):
-      guard let bundle = state.library.entries.first(where: { $0.id == id })?.bundle else { return .none }
+      guard let bundle = state.library.entries.first(where: { $0.id == id })?.bundle else {
+        return .none
+      }
       let device = state.library.devices[bundle.deviceKey]
       switch bundle.platform {
       case .ios:
@@ -208,23 +241,35 @@ public struct AppCenterFeature: Sendable {
       }
 
     case let .favoriteTapped(id):
-      guard let index = state.library.entries.firstIndex(where: { $0.id == id }) else { return .none }
+      guard let index = state.library.entries.firstIndex(where: { $0.id == id }) else {
+        return .none
+      }
       state.library.entries[index].isFavorite.toggle()
       save(&state)
 
     case let .removeTapped(id):
       state.library.entries.removeAll { $0.id == id }
       state.fileErrors[id] = nil
-      if state.progress?.id == id { state.progress = nil }
-      if state.lastLaunchedID == id { state.lastLaunchedID = nil }
+      if state.progress?.id == id {
+        state.progress = nil
+      }
+      if state.lastLaunchedID == id {
+        state.lastLaunchedID = nil
+      }
       save(&state)
 
     case let .revealTapped(id):
-      guard let entry = state.library.entries.first(where: { $0.id == id }) else { return .none }
-      return .run { _ in await storage.reveal(entry.bundle.url) }
+      guard let entry = state.library.entries.first(where: { $0.id == id }) else {
+        return .none
+      }
+      return .run { _ in
+        await storage.reveal(entry.bundle.url)
+      }
 
     case let .installTapped(id):
-      guard let entry = state.library.entries.first(where: { $0.id == id }) else { return .none }
+      guard let entry = state.library.entries.first(where: { $0.id == id }) else {
+        return .none
+      }
       guard let device = state.library.devices[entry.bundle.deviceKey] else {
         toast.showWarning("기기를 먼저 선택해 주세요.")
         return .none
@@ -250,8 +295,12 @@ public struct AppCenterFeature: Sendable {
           errors.append(error.localizedDescription)
         }
       }
-      if !bundles.isEmpty { save(&state) }
-      if !errors.isEmpty { toast.showWarning(errors.joined(separator: "\n")) }
+      if !bundles.isEmpty {
+        save(&state)
+      }
+      if !errors.isEmpty {
+        toast.showWarning(errors.joined(separator: "\n"))
+      }
 
     case let .refreshed(updated, errors, missing):
       state.isReadingFiles = false
@@ -259,11 +308,15 @@ public struct AppCenterFeature: Sendable {
       state.missingDevices = missing
       if let id = state.progress?.id, updated[id] != nil || errors[id] != nil {
         state.progress = nil
-        if state.lastLaunchedID == id { state.lastLaunchedID = nil }
+        if state.lastLaunchedID == id {
+          state.lastLaunchedID = nil
+        }
       }
       for index in state.library.entries.indices {
         let id = state.library.entries[index].id
-        if let bundle = updated[id] { state.library.entries[index].bundle = bundle }
+        if let bundle = updated[id] {
+          state.library.entries[index].bundle = bundle
+        }
       }
       if !updated.isEmpty {
         save(&state)
@@ -271,8 +324,12 @@ public struct AppCenterFeature: Sendable {
       }
 
     case let .sourceChecked(bundle):
-      guard let id = state.progress?.id,
-            let index = state.library.entries.firstIndex(where: { $0.id == id }) else { return .none }
+      guard
+        let id = state.progress?.id,
+        let index = state.library.entries.firstIndex(where: { $0.id == id })
+      else {
+        return .none
+      }
       state.fileErrors[id] = nil
       if state.library.entries[index].bundle != bundle {
         state.library.entries[index].bundle = bundle
@@ -281,7 +338,9 @@ public struct AppCenterFeature: Sendable {
       }
 
     case let .sourceFailed(message):
-      if let id = state.progress?.id { state.fileErrors[id] = message }
+      if let id = state.progress?.id {
+        state.fileErrors[id] = message
+      }
       state.progress = nil
 
     case .deviceMissing:
@@ -294,8 +353,12 @@ public struct AppCenterFeature: Sendable {
       state.progress?.stage = stage
 
     case let .launched(running, device):
-      guard let id = state.progress?.id,
-            let index = state.library.entries.firstIndex(where: { $0.id == id }) else { return .none }
+      guard
+        let id = state.progress?.id,
+        let index = state.library.entries.firstIndex(where: { $0.id == id })
+      else {
+        return .none
+      }
       state.library.entries[index].recordLaunch(at: now, on: device)
       state.progress?.stage = .completed
       state.lastLaunchedID = id

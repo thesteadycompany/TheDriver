@@ -42,7 +42,10 @@ extension AndroidDevicePickerFeatureTests {
   func restoringSelectionMatchesAVDName() async {
     // Given
     let bundle = AppBundle(
-      id: "demo", platform: .android, name: "앱", executableName: "",
+      id: "demo",
+      platform: .android,
+      name: "앱",
+      executableName: "",
       url: URL(fileURLWithPath: "/tmp/Demo.apk")
     )
     let stopped = EmulatorDevice(serial: "avd:Pixel", name: "Pixel", state: .shutdown)

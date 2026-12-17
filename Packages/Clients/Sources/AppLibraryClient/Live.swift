@@ -13,8 +13,10 @@ extension AppLibraryClient: DependencyKey {
       load: {
         do {
           let library = try JSONDecoder().decode(AppLibrary.self, from: Data(contentsOf: url))
-          guard Set(library.entries.map(\.id)).count == library.entries.count,
-                library.entries.allSatisfy({ $0.bundle.url.isFileURL }) else {
+          guard
+            Set(library.entries.map(\.id)).count == library.entries.count,
+            library.entries.allSatisfy({ $0.bundle.url.isFileURL })
+          else {
             throw CocoaError(.fileReadCorruptFile)
           }
           return library
